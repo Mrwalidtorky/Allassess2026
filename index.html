@@ -1,0 +1,2076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mr. Torky – AI Assessment Platform</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #1A56DB;
+            --primary-dark: #1e40af;
+            --primary-light: #EFF6FF;
+            --secondary: #7E3AF2;
+            --success: #057A55;
+            --success-light: #ECFDF5;
+            --warning: #C27803;
+            --warning-light: #FFFBEB;
+            --danger: #C81E1E;
+            --danger-light: #FEF2F2;
+            --neutral-50: #F9FAFB;
+            --neutral-100: #F3F4F6;
+            --neutral-200: #E5E7EB;
+            --neutral-300: #D1D5DB;
+            --neutral-400: #9CA3AF;
+            --neutral-500: #6B7280;
+            --neutral-600: #4B5563;
+            --neutral-700: #374151;
+            --neutral-800: #1F2937;
+            --neutral-900: #111827;
+            --white: #FFFFFF;
+            --admin-primary: #DC2626;
+            --admin-gradient: linear-gradient(135deg, #DC2626, #7C3AED);
+            --teacher-gradient: linear-gradient(135deg, #1A56DB, #7E3AF2);
+            --student-gradient: linear-gradient(135deg, #057A55, #0891B2);
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --shadow: 0 4px 6px rgba(0,0,0,0.07);
+            --shadow-md: 0 10px 15px rgba(0,0,0,0.1);
+            --shadow-lg: 0 20px 25px rgba(0,0,0,0.15);
+            --radius: 12px;
+            --radius-sm: 8px;
+            --radius-lg: 16px;
+            --transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--neutral-50);
+            color: var(--neutral-800);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--neutral-100); }
+        ::-webkit-scrollbar-thumb { background: var(--neutral-300); border-radius: 3px; }
+
+        /* ============ LOGIN / PORTAL SELECTOR ============ */
+        #portalScreen {
+            position: fixed; inset: 0; z-index: 9999;
+            background: linear-gradient(135deg, #0F172A 0%, #1E293B 50%, #0F172A 100%);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            padding: 20px;
+        }
+
+        .portal-logo { text-align: center; margin-bottom: 48px; }
+        .portal-logo-icon {
+            width: 80px; height: 80px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 24px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 40px; margin: 0 auto 16px;
+            box-shadow: 0 0 40px rgba(26,86,219,0.4);
+        }
+        .portal-logo h1 { color: white; font-size: 36px; font-weight: 900; letter-spacing: -1px; }
+        .portal-logo p { color: rgba(255,255,255,0.5); font-size: 14px; margin-top: 6px; }
+
+        .portal-cards {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 20px; max-width: 900px; width: 100%;
+        }
+
+        .portal-card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: var(--radius-lg); padding: 32px 24px;
+            cursor: pointer; transition: var(--transition);
+            text-align: center; position: relative; overflow: hidden;
+        }
+        .portal-card::before {
+            content: ''; position: absolute; inset: 0; opacity: 0; transition: var(--transition);
+        }
+        .portal-card.admin::before { background: var(--admin-gradient); }
+        .portal-card.teacher::before { background: var(--teacher-gradient); }
+        .portal-card.student::before { background: var(--student-gradient); }
+        .portal-card:hover::before { opacity: 0.15; }
+        .portal-card:hover { border-color: rgba(255,255,255,0.3); transform: translateY(-4px); box-shadow: 0 20px 40px rgba(0,0,0,0.3); }
+
+        .portal-card-icon {
+            width: 64px; height: 64px; border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 30px; margin: 0 auto 16px;
+        }
+        .portal-card.admin .portal-card-icon { background: rgba(220,38,38,0.2); }
+        .portal-card.teacher .portal-card-icon { background: rgba(26,86,219,0.2); }
+        .portal-card.student .portal-card-icon { background: rgba(5,122,85,0.2); }
+
+        .portal-card h3 { color: white; font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+        .portal-card p { color: rgba(255,255,255,0.5); font-size: 13px; line-height: 1.5; }
+        .portal-card .portal-badge {
+            display: inline-block; margin-top: 16px; padding: 4px 12px;
+            border-radius: 20px; font-size: 11px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .portal-card.admin .portal-badge { background: rgba(220,38,38,0.3); color: #FCA5A5; }
+        .portal-card.teacher .portal-badge { background: rgba(26,86,219,0.3); color: #93C5FD; }
+        .portal-card.student .portal-badge { background: rgba(5,122,85,0.3); color: #6EE7B7; }
+
+        /* ============ LOGIN SCREEN ============ */
+        #loginScreen {
+            display: none; position: fixed; inset: 0; z-index: 9998;
+            align-items: center; justify-content: center; padding: 20px;
+        }
+        #loginScreen.open { display: flex; }
+        .login-bg { position: absolute; inset: 0; background: linear-gradient(135deg, #0F172A, #1E293B); }
+        .login-box {
+            background: white; border-radius: var(--radius-lg);
+            width: 100%; max-width: 440px; overflow: hidden;
+            box-shadow: var(--shadow-lg); position: relative; z-index: 1;
+        }
+        .login-header { padding: 32px 32px 24px; text-align: center; }
+        .login-role-badge {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 6px 16px; border-radius: 20px;
+            font-size: 12px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 16px;
+        }
+        .login-role-badge.admin { background: var(--danger-light); color: var(--danger); }
+        .login-role-badge.teacher { background: var(--primary-light); color: var(--primary); }
+        .login-role-badge.student { background: var(--success-light); color: var(--success); }
+        .login-header h2 { font-size: 24px; font-weight: 800; color: var(--neutral-900); }
+        .login-header p { color: var(--neutral-500); font-size: 13px; margin-top: 4px; }
+        .login-body { padding: 0 32px 32px; }
+
+        .form-group { margin-bottom: 16px; }
+        .form-label { display: block; font-size: 13px; font-weight: 600; color: var(--neutral-700); margin-bottom: 6px; }
+        .form-input {
+            width: 100%; padding: 10px 14px;
+            border: 1.5px solid var(--neutral-200); border-radius: var(--radius-sm);
+            font-size: 14px; color: var(--neutral-800);
+            background: white; transition: var(--transition); font-family: inherit;
+        }
+        .form-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26,86,219,0.1); }
+
+        .demo-accounts {
+            background: var(--neutral-50); border: 1px solid var(--neutral-200);
+            border-radius: var(--radius-sm); padding: 12px; margin-bottom: 16px;
+        }
+        .demo-accounts p { font-size: 11px; font-weight: 700; color: var(--neutral-500); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+        .demo-account-btn {
+            display: block; width: 100%; padding: 8px 10px; margin-bottom: 6px;
+            background: white; border: 1px solid var(--neutral-200);
+            border-radius: 6px; cursor: pointer; font-size: 12px; text-align: left; transition: var(--transition);
+        }
+        .demo-account-btn:last-child { margin-bottom: 0; }
+        .demo-account-btn:hover { border-color: var(--primary); background: var(--primary-light); }
+        .demo-account-btn strong { color: var(--neutral-800); }
+        .demo-account-btn span { color: var(--neutral-500); float: right; }
+
+        /* ============ MAIN APP ============ */
+        #mainApp { display: none; min-height: 100vh; }
+
+        /* ============ SIDEBAR ============ */
+        .sidebar {
+            position: fixed; left: 0; top: 0; bottom: 0; width: 260px;
+            display: flex; flex-direction: column; z-index: 1000; transition: var(--transition);
+        }
+        .sidebar.admin-theme { background: linear-gradient(180deg, #1a0a0a 0%, #2d1515 100%); }
+        .sidebar.teacher-theme { background: linear-gradient(180deg, #0F172A 0%, #1E293B 100%); }
+        .sidebar.student-theme { background: linear-gradient(180deg, #042f2e 0%, #134e4a 100%); }
+
+        .sidebar-header { padding: 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .sidebar-logo { display: flex; align-items: center; gap: 10px; }
+        .logo-icon {
+            width: 40px; height: 40px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; flex-shrink: 0;
+        }
+        .admin-theme .logo-icon { background: var(--admin-gradient); }
+        .teacher-theme .logo-icon { background: var(--teacher-gradient); }
+        .student-theme .logo-icon { background: var(--student-gradient); }
+        .logo-text h1 { color: white; font-size: 16px; font-weight: 800; }
+        .logo-text span { color: rgba(255,255,255,0.4); font-size: 10px; }
+        .role-indicator {
+            padding: 3px 8px; border-radius: 4px; font-size: 9px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; display: inline-block;
+        }
+        .admin-theme .role-indicator { background: rgba(220,38,38,0.3); color: #FCA5A5; }
+        .teacher-theme .role-indicator { background: rgba(26,86,219,0.3); color: #93C5FD; }
+        .student-theme .role-indicator { background: rgba(5,122,85,0.3); color: #6EE7B7; }
+
+        .sidebar-nav { flex: 1; padding: 12px 10px; overflow-y: auto; }
+        .nav-section-label {
+            color: rgba(255,255,255,0.3); font-size: 9px; font-weight: 700;
+            letter-spacing: 1.5px; text-transform: uppercase; padding: 8px 8px 4px; margin-top: 8px;
+        }
+        .nav-item {
+            display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+            border-radius: var(--radius-sm); cursor: pointer; transition: var(--transition);
+            margin-bottom: 2px; color: rgba(255,255,255,0.55); font-size: 13px; font-weight: 500;
+            border: none; background: none; width: 100%; text-align: left;
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.08); color: white; }
+        .nav-item.active { color: white; }
+        .admin-theme .nav-item.active { background: rgba(220,38,38,0.25); }
+        .teacher-theme .nav-item.active { background: rgba(26,86,219,0.3); }
+        .student-theme .nav-item.active { background: rgba(5,122,85,0.3); }
+        .nav-icon {
+            width: 28px; height: 28px; border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; background: rgba(255,255,255,0.06); flex-shrink: 0;
+        }
+        .admin-theme .nav-item.active .nav-icon { background: rgba(220,38,38,0.4); }
+        .teacher-theme .nav-item.active .nav-icon { background: rgba(26,86,219,0.4); }
+        .student-theme .nav-item.active .nav-icon { background: rgba(5,122,85,0.4); }
+        .nav-badge {
+            margin-left: auto; background: var(--danger); color: white;
+            font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px;
+        }
+
+        /* ============ SIDEBAR FOOTER — USER CARD (EDITABLE) ============ */
+        .sidebar-footer { padding: 12px 10px; border-top: 1px solid rgba(255,255,255,0.08); }
+
+        .user-card {
+            display: flex; align-items: center; gap: 10px; padding: 10px;
+            border-radius: var(--radius-sm); background: rgba(255,255,255,0.06);
+        }
+
+        .user-avatar {
+            width: 34px; height: 34px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-weight: 700; font-size: 13px; flex-shrink: 0;
+        }
+        .admin-theme .user-avatar { background: var(--admin-gradient); }
+        .teacher-theme .user-avatar { background: var(--teacher-gradient); }
+        .student-theme .user-avatar { background: var(--student-gradient); }
+
+        .user-info { flex: 1; min-width: 0; }
+
+        /* THE EDITABLE DISPLAY NAME */
+        .display-name-wrapper {
+            display: flex; align-items: center; gap: 4px;
+        }
+
+        .display-name-text {
+            color: white; font-size: 12px; font-weight: 700;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            max-width: 120px; cursor: pointer;
+            border-bottom: 1px dashed rgba(255,255,255,0.3);
+            transition: var(--transition);
+        }
+        .display-name-text:hover { border-bottom-color: rgba(255,255,255,0.8); }
+
+        .display-name-input {
+            background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.4);
+            border-radius: 4px; color: white; font-size: 12px; font-weight: 700;
+            padding: 2px 6px; width: 130px; font-family: inherit; outline: none;
+            display: none;
+        }
+        .display-name-input:focus { border-color: rgba(255,255,255,0.9); background: rgba(255,255,255,0.2); }
+
+        .edit-name-btn {
+            background: none; border: none; cursor: pointer; padding: 2px;
+            color: rgba(255,255,255,0.4); font-size: 12px; transition: var(--transition);
+            line-height: 1; flex-shrink: 0;
+        }
+        .edit-name-btn:hover { color: rgba(255,255,255,0.9); }
+
+        .user-email {
+            color: rgba(255,255,255,0.4); font-size: 10px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px;
+        }
+
+        /* ============ MAIN CONTENT ============ */
+        .main-content { margin-left: 260px; min-height: 100vh; display: flex; flex-direction: column; }
+        .topbar {
+            background: white; padding: 0 24px; height: 60px;
+            display: flex; align-items: center; justify-content: space-between;
+            border-bottom: 1px solid var(--neutral-200);
+            position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-sm);
+        }
+        .topbar-left { display: flex; align-items: center; gap: 12px; }
+        .hamburger {
+            display: none; background: none; border: none; cursor: pointer;
+            padding: 6px; border-radius: 8px; color: var(--neutral-600); font-size: 18px;
+        }
+        .page-title { font-size: 16px; font-weight: 700; color: var(--neutral-900); }
+        .topbar-right { display: flex; align-items: center; gap: 6px; }
+        .topbar-btn {
+            background: none; border: none; cursor: pointer; padding: 7px 9px;
+            border-radius: 8px; color: var(--neutral-600); font-size: 16px;
+            transition: var(--transition); position: relative;
+        }
+        .topbar-btn:hover { background: var(--neutral-100); }
+        .notif-dot {
+            position: absolute; top: 5px; right: 5px; width: 7px; height: 7px;
+            background: var(--danger); border-radius: 50%; border: 2px solid white;
+        }
+        .page-content { flex: 1; padding: 24px; }
+        .section { display: none; }
+        .section.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ============ CARDS & GRID ============ */
+        .card { background: white; border-radius: var(--radius); border: 1px solid var(--neutral-200); box-shadow: var(--shadow-sm); overflow: hidden; }
+        .card-header { padding: 14px 18px; border-bottom: 1px solid var(--neutral-100); display: flex; align-items: center; justify-content: space-between; }
+        .card-header h3 { font-size: 14px; font-weight: 700; color: var(--neutral-900); }
+        .card-body { padding: 16px 18px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 20px; }
+        .stat-card { background: white; border-radius: var(--radius); padding: 18px; border: 1px solid var(--neutral-200); box-shadow: var(--shadow-sm); transition: var(--transition); cursor: pointer; }
+        .stat-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+        .stat-icon { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+        .stat-icon.red { background: var(--danger-light); }
+        .stat-icon.blue { background: var(--primary-light); }
+        .stat-icon.green { background: var(--success-light); }
+        .stat-icon.purple { background: #F5F3FF; }
+        .stat-icon.orange { background: var(--warning-light); }
+        .stat-value { font-size: 28px; font-weight: 800; color: var(--neutral-900); margin-top: 10px; line-height: 1; }
+        .stat-label { font-size: 12px; color: var(--neutral-500); margin-top: 4px; }
+        .stat-change { font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 10px; }
+        .stat-change.up { background: var(--success-light); color: var(--success); }
+        .stat-change.down { background: var(--danger-light); color: var(--danger); }
+
+        /* ============ BUTTONS ============ */
+        .btn {
+            padding: 8px 16px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600;
+            cursor: pointer; transition: var(--transition); border: none;
+            display: inline-flex; align-items: center; gap: 6px; font-family: inherit;
+        }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-primary { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; box-shadow: 0 3px 10px rgba(26,86,219,0.25); }
+        .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(26,86,219,0.35); }
+        .btn-admin { background: var(--admin-gradient); color: white; box-shadow: 0 3px 10px rgba(220,38,38,0.25); }
+        .btn-admin:hover:not(:disabled) { transform: translateY(-1px); }
+        .btn-success { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+        .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; }
+        .btn-warning { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; }
+        .btn-secondary { background: white; color: var(--neutral-700); border: 1.5px solid var(--neutral-200); }
+        .btn-secondary:hover:not(:disabled) { background: var(--neutral-50); }
+        .btn-ghost { background: transparent; color: var(--neutral-600); border: none; }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+        .btn-lg { padding: 12px 24px; font-size: 15px; }
+
+        /* ============ TABLE ============ */
+        .table-wrapper { overflow-x: auto; }
+        table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        table.data-table th { background: var(--neutral-50); padding: 10px 12px; text-align: left; font-weight: 600; color: var(--neutral-600); border-bottom: 1.5px solid var(--neutral-200); white-space: nowrap; }
+        table.data-table td { padding: 10px 12px; border-bottom: 1px solid var(--neutral-100); color: var(--neutral-700); vertical-align: middle; }
+        table.data-table tr:hover td { background: var(--neutral-50); }
+        table.data-table tr:last-child td { border-bottom: none; }
+
+        /* ============ BADGES ============ */
+        .badge { padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+        .badge-active { background: var(--success-light); color: var(--success); }
+        .badge-inactive { background: var(--neutral-100); color: var(--neutral-500); }
+        .badge-pending { background: var(--warning-light); color: var(--warning); }
+        .badge-suspended { background: var(--danger-light); color: var(--danger); }
+        .badge-admin { background: rgba(220,38,38,0.1); color: var(--danger); }
+        .badge-teacher { background: var(--primary-light); color: var(--primary); }
+        .badge-student { background: var(--success-light); color: var(--success); }
+
+        /* ============ ICON BUTTON ============ */
+        .icon-btn {
+            width: 30px; height: 30px; border-radius: 6px; border: 1.5px solid var(--neutral-200);
+            background: white; cursor: pointer; display: inline-flex; align-items: center;
+            justify-content: center; font-size: 13px; transition: var(--transition); color: var(--neutral-600);
+        }
+        .icon-btn:hover { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+        .icon-btn.danger:hover { border-color: var(--danger); background: var(--danger-light); color: var(--danger); }
+        .icon-btn.success:hover { border-color: var(--success); background: var(--success-light); color: var(--success); }
+
+        /* ============ MODAL ============ */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 2000; align-items: center; justify-content: center; padding: 20px; }
+        .modal-overlay.open { display: flex; animation: fadeIn 0.2s ease; }
+        .modal { background: white; border-radius: var(--radius-lg); width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg); }
+        .modal-sm { max-width: 420px; }
+        .modal-md { max-width: 580px; }
+        .modal-lg { max-width: 760px; }
+        .modal-xl { max-width: 960px; }
+        .modal-header { padding: 18px 22px; border-bottom: 1px solid var(--neutral-200); display: flex; align-items: center; justify-content: space-between; }
+        .modal-header h3 { font-size: 16px; font-weight: 700; }
+        .modal-close { background: none; border: none; cursor: pointer; font-size: 18px; color: var(--neutral-400); padding: 4px; border-radius: 6px; transition: var(--transition); }
+        .modal-close:hover { background: var(--neutral-100); color: var(--neutral-700); }
+        .modal-body { padding: 22px; }
+        .modal-footer { padding: 14px 22px; border-top: 1px solid var(--neutral-200); display: flex; gap: 8px; justify-content: flex-end; }
+
+        /* ============ TOAST ============ */
+        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 3000; display: flex; flex-direction: column; gap: 8px; }
+        .toast { background: var(--neutral-900); color: white; padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 8px; min-width: 260px; max-width: 340px; animation: slideIn 0.3s ease; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        .toast.warning { background: var(--warning); }
+        .toast.info { background: var(--primary); }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* ============ FORM ============ */
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+        select.form-input { cursor: pointer; }
+        textarea.form-input { resize: vertical; }
+        .form-hint { font-size: 11px; color: var(--neutral-400); margin-top: 4px; }
+        .input-with-icon { position: relative; }
+        .input-with-icon .form-input { padding-right: 40px; }
+        .input-with-icon .input-icon { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer; color: var(--neutral-400); }
+
+        /* ============ SEARCH ============ */
+        .search-box { position: relative; }
+        .search-box input { width: 100%; padding: 9px 14px 9px 38px; border: 1.5px solid var(--neutral-200); border-radius: var(--radius-sm); font-size: 13px; transition: var(--transition); font-family: inherit; }
+        .search-box input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26,86,219,0.1); }
+        .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--neutral-400); }
+
+        /* ============ TOGGLE ============ */
+        .toggle { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .toggle input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider { position: absolute; inset: 0; background: var(--neutral-300); border-radius: 24px; cursor: pointer; transition: var(--transition); }
+        .toggle-slider::before { content: ''; position: absolute; width: 18px; height: 18px; border-radius: 50%; background: white; top: 3px; left: 3px; transition: var(--transition); }
+        .toggle input:checked + .toggle-slider { background: var(--success); }
+        .toggle input:checked + .toggle-slider::before { transform: translateX(20px); }
+
+        /* ============ PROGRESS BAR ============ */
+        .progress-bar { height: 8px; background: var(--neutral-100); border-radius: 4px; overflow: hidden; }
+        .progress-fill { height: 100%; border-radius: 4px; transition: width 1s ease; }
+        .progress-fill.blue { background: linear-gradient(90deg, var(--primary), var(--secondary)); }
+        .progress-fill.green { background: linear-gradient(90deg, #10b981, #059669); }
+        .progress-fill.red { background: linear-gradient(90deg, #ef4444, #dc2626); }
+        .progress-fill.orange { background: linear-gradient(90deg, #f59e0b, #d97706); }
+
+        /* ============ AVATAR GROUP ============ */
+        .avatar-group { display: flex; }
+        .avatar-sm { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: white; border: 2px solid white; margin-left: -6px; }
+        .avatar-sm:first-child { margin-left: 0; }
+
+        /* ============ TABS ============ */
+        .tab-bar { display: flex; border-bottom: 1.5px solid var(--neutral-200); margin-bottom: 20px; gap: 0; }
+        .tab-btn { padding: 10px 18px; font-size: 13px; font-weight: 600; color: var(--neutral-500); cursor: pointer; border: none; background: none; border-bottom: 2px solid transparent; margin-bottom: -1.5px; transition: var(--transition); }
+        .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+        .tab-btn:hover:not(.active) { color: var(--neutral-700); }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; animation: fadeIn 0.2s ease; }
+
+        /* ============ PERMISSION GRID ============ */
+        .permission-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .permission-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border: 1.5px solid var(--neutral-200); border-radius: var(--radius-sm); transition: var(--transition); }
+        .permission-item.enabled { border-color: var(--success); background: var(--success-light); }
+        .permission-label { font-size: 13px; font-weight: 500; color: var(--neutral-700); }
+        .permission-item.enabled .permission-label { color: var(--success); }
+
+        /* ============ CHART ============ */
+        .chart-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .chart-label { font-size: 12px; font-weight: 600; color: var(--neutral-600); width: 90px; flex-shrink: 0; }
+        .chart-bar-bg { flex: 1; height: 20px; background: var(--neutral-100); border-radius: 3px; overflow: hidden; }
+        .chart-bar-fill { height: 100%; border-radius: 3px; display: flex; align-items: center; padding: 0 6px; font-size: 10px; font-weight: 700; color: white; min-width: 24px; transition: width 1s ease; }
+        .chart-pct { font-size: 12px; font-weight: 700; color: var(--neutral-700); width: 32px; text-align: right; }
+
+        /* ============ ACTIVITY LOG ============ */
+        .activity-item { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--neutral-100); }
+        .activity-item:last-child { border-bottom: none; }
+        .activity-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 6px; }
+        .activity-content { flex: 1; }
+        .activity-text { font-size: 13px; color: var(--neutral-700); }
+        .activity-time { font-size: 11px; color: var(--neutral-400); margin-top: 2px; }
+
+        /* ============ SIDEBAR OVERLAY ============ */
+        .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 999; }
+
+        /* ============ EMPTY STATE ============ */
+        .empty-state { text-align: center; padding: 48px 20px; }
+        .empty-icon { font-size: 44px; margin-bottom: 12px; }
+        .empty-title { font-size: 16px; font-weight: 700; color: var(--neutral-600); margin-bottom: 6px; }
+        .empty-desc { font-size: 13px; color: var(--neutral-400); }
+
+        /* ============ RESPONSIVE ============ */
+        @media (max-width: 1024px) {
+            .sidebar { transform: translateX(-100%); z-index: 1001; }
+            .sidebar.open { transform: translateX(0); }
+            .sidebar-overlay.open { display: block; }
+            .main-content { margin-left: 0; }
+            .hamburger { display: flex; }
+            .stats-grid { grid-template-columns: repeat(2,1fr); }
+        }
+        @media (max-width: 768px) {
+            .page-content { padding: 14px; }
+            .stats-grid { grid-template-columns: repeat(2,1fr); gap: 10px; }
+            .form-row { grid-template-columns: 1fr; }
+            .form-row-3 { grid-template-columns: 1fr; }
+            .permission-grid { grid-template-columns: 1fr; }
+            .portal-cards { grid-template-columns: 1fr; }
+            .tab-bar { overflow-x: auto; }
+        }
+        @media (max-width: 480px) {
+            .stats-grid { grid-template-columns: 1fr; }
+            .portal-logo h1 { font-size: 28px; }
+        }
+
+        /* ============ MISC ============ */
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .gap-6 { gap: 6px; }
+        .gap-8 { gap: 8px; }
+        .gap-12 { gap: 12px; }
+        .gap-16 { gap: 16px; }
+        .mt-4 { margin-top: 4px; }
+        .mt-8 { margin-top: 8px; }
+        .mt-12 { margin-top: 12px; }
+        .mt-16 { margin-top: 16px; }
+        .mt-20 { margin-top: 20px; }
+        .mb-8 { margin-bottom: 8px; }
+        .mb-12 { margin-bottom: 12px; }
+        .mb-16 { margin-bottom: 16px; }
+        .mb-20 { margin-bottom: 20px; }
+        .text-sm { font-size: 13px; }
+        .text-xs { font-size: 11px; }
+        .font-bold { font-weight: 700; }
+        .font-600 { font-weight: 600; }
+        .text-muted { color: var(--neutral-500); }
+        .text-primary { color: var(--primary); }
+        .text-success { color: var(--success); }
+        .text-danger { color: var(--danger); }
+        .text-warning { color: var(--warning); }
+        .w-full { width: 100%; }
+        .text-center { text-align: center; }
+        .divider { border: none; border-top: 1px solid var(--neutral-200); margin: 14px 0; }
+        .hidden { display: none !important; }
+        .italic { font-style: italic; }
+    </style>
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!--                     PORTAL SELECTOR                         -->
+<!-- ============================================================ -->
+<div id="portalScreen">
+    <div class="portal-logo">
+        <div class="portal-logo-icon">🎓</div>
+        <h1>Mr. Torky</h1>
+        <p>AI-Powered Assessment & Feedback Platform</p>
+    </div>
+    <div class="portal-cards">
+        <div class="portal-card admin" onclick="showLogin('admin')">
+            <div class="portal-card-icon">🛡️</div>
+            <h3>Administrator</h3>
+            <p>Manage all accounts, permissions, schools, and platform settings. Full system control.</p>
+            <div class="portal-badge">System Admin</div>
+        </div>
+        <div class="portal-card teacher" onclick="showLogin('teacher')">
+            <div class="portal-card-icon">📚</div>
+            <h3>Teacher</h3>
+            <p>Build assessments, manage your students, view analytics, and deliver AI feedback.</p>
+            <div class="portal-badge">Educator Portal</div>
+        </div>
+        <div class="portal-card student" onclick="showLogin('student')">
+            <div class="portal-card-icon">🎒</div>
+            <h3>Student</h3>
+            <p>Take assessments assigned by your teacher, view feedback, and track your progress.</p>
+            <div class="portal-badge">Student Portal</div>
+        </div>
+    </div>
+    <p style="color:rgba(255,255,255,0.25); font-size:12px; margin-top:40px;">© 2025 Mr. Torky Platform · ETS-CTB · ACTVET · MOE UAE Aligned</p>
+</div>
+
+<!-- ============================================================ -->
+<!--                      LOGIN SCREEN                           -->
+<!-- ============================================================ -->
+<div id="loginScreen">
+    <div class="login-bg"></div>
+    <div class="login-box">
+        <div class="login-header">
+            <div class="login-role-badge" id="loginRoleBadge">🛡️ Administrator</div>
+            <h2 id="loginTitle">Admin Login</h2>
+            <p id="loginSubtitle">Sign in to access the administration panel</p>
+        </div>
+        <div class="login-body">
+            <div class="demo-accounts" id="demoAccounts"><p>Quick Demo Access</p></div>
+            <div class="form-group">
+                <label class="form-label">Email Address</label>
+                <input type="email" class="form-input" id="loginEmail" placeholder="Enter your email">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <div class="input-with-icon">
+                    <input type="password" class="form-input" id="loginPassword" placeholder="Enter your password">
+                    <span class="input-icon" onclick="togglePwd()">👁️</span>
+                </div>
+            </div>
+            <div class="flex justify-between items-center mb-12">
+                <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
+                    <input type="checkbox"> Remember me
+                </label>
+                <span style="font-size:12px;color:var(--primary);cursor:pointer;">Forgot password?</span>
+            </div>
+            <button class="btn btn-primary w-full btn-lg" onclick="doLogin()">Sign In →</button>
+            <div class="mt-12 text-center">
+                <button class="btn btn-ghost text-sm text-muted" onclick="backToPortal()">← Back to Portal</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!--                       MAIN APP                              -->
+<!-- ============================================================ -->
+<div id="mainApp">
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <div class="logo-icon">🎓</div>
+                <div class="logo-text">
+                    <h1>Mr. Torky</h1>
+                    <div class="role-indicator" id="roleIndicator">ADMIN</div>
+                </div>
+            </div>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav"></nav>
+
+        <!-- ======= EDITABLE USER CARD ======= -->
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <div class="user-avatar" id="userAvatar">AD</div>
+                <div class="user-info">
+                    <div class="display-name-wrapper">
+                        <!-- TEXT shown normally -->
+                        <span
+                            class="display-name-text"
+                            id="displayNameText"
+                            title="Click pencil to edit your display name"
+                        >Administrator</span>
+                        <!-- INPUT shown while editing -->
+                        <input
+                            class="display-name-input"
+                            id="displayNameInput"
+                            type="text"
+                            maxlength="30"
+                            placeholder="Your name…"
+                            onkeydown="handleNameKey(event)"
+                            onblur="saveDisplayName()"
+                        >
+                        <!-- PENCIL BUTTON -->
+                        <button
+                            class="edit-name-btn"
+                            id="editNameBtn"
+                            onclick="startEditName()"
+                            title="Edit display name"
+                        >✏️</button>
+                        <!-- CONFIRM BUTTON (shown while editing) -->
+                        <button
+                            class="edit-name-btn"
+                            id="confirmNameBtn"
+                            onclick="saveDisplayName()"
+                            title="Save name"
+                            style="display:none; color:rgba(110,231,183,0.9);"
+                        >✔</button>
+                    </div>
+                    <div class="user-email" id="userEmailDisplay">admin@mrtorky.edu</div>
+                </div>
+            </div>
+        </div>
+        <!-- ======= END EDITABLE USER CARD ======= -->
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="hamburger" onclick="toggleSidebar()">☰</button>
+                <div class="page-title" id="pageTitle">Dashboard</div>
+            </div>
+            <div class="topbar-right">
+                <button class="topbar-btn" onclick="toggleNotif()" title="Notifications">
+                    🔔<span class="notif-dot" id="notifDot"></span>
+                </button>
+                <button class="topbar-btn" onclick="showModal('helpModal')" title="Help">❓</button>
+                <button class="topbar-btn" onclick="doLogout()" title="Logout" style="font-size:13px;color:var(--danger);">↪ Logout</button>
+            </div>
+        </header>
+        <main class="page-content" id="pageContent"></main>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!--                     SHARED MODALS                           -->
+<!-- ============================================================ -->
+
+<!-- ADD/EDIT USER MODAL -->
+<div class="modal-overlay" id="userModal">
+    <div class="modal modal-md">
+        <div class="modal-header">
+            <h3 id="userModalTitle">Add New Teacher</h3>
+            <button class="modal-close" onclick="closeModal('userModal')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-row">
+                <div class="form-group"><label class="form-label">First Name *</label><input type="text" class="form-input" id="uFirstName" placeholder="First name"></div>
+                <div class="form-group"><label class="form-label">Last Name *</label><input type="text" class="form-input" id="uLastName" placeholder="Last name"></div>
+            </div>
+            <div class="form-group"><label class="form-label">Email Address *</label><input type="email" class="form-input" id="uEmail" placeholder="email@school.edu"></div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Role *</label>
+                    <select class="form-input" id="uRole" onchange="onRoleChange()">
+                        <option value="teacher">Teacher</option>
+                        <option value="student">Student</option>
+                        <option value="admin">Administrator</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">School *</label>
+                    <select class="form-input" id="uSchool">
+                        <option>Al Mawaheb School — Abu Dhabi</option>
+                        <option>GEMS Wellington Academy</option>
+                        <option>Dubai American Academy</option>
+                        <option>Sharjah English School</option>
+                        <option>Abu Dhabi International School</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row" id="teacherFields">
+                <div class="form-group">
+                    <label class="form-label">Subject</label>
+                    <select class="form-input" id="uSubject">
+                        <option>English Language Arts</option><option>Mathematics</option>
+                        <option>Science</option><option>Social Studies</option>
+                        <option>Arabic Language</option><option>Islamic Studies</option>
+                        <option>Computer Science</option>
+                    </select>
+                </div>
+                <div class="form-group"><label class="form-label">Grade(s)</label><input type="text" class="form-input" id="uGrades" placeholder="e.g., Grade 7, Grade 8"></div>
+            </div>
+            <div class="form-group" id="studentTeacherField" style="display:none;">
+                <label class="form-label">Assign to Teacher</label>
+                <select class="form-input" id="uAssignTeacher"><option value="">-- Select Teacher --</option></select>
+                <div class="form-hint">This student will be linked to the selected teacher's account.</div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Temporary Password *</label>
+                    <div class="input-with-icon">
+                        <input type="text" class="form-input" id="uPassword" placeholder="Temp password" value="Torky@2025">
+                        <span class="input-icon" onclick="generatePassword()">🔄</span>
+                    </div>
+                    <div class="form-hint">User must change on first login.</div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Status</label>
+                    <select class="form-input" id="uStatus">
+                        <option value="active">Active</option>
+                        <option value="pending">Pending Approval</option>
+                        <option value="inactive">Inactive</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('userModal')">Cancel</button>
+            <button class="btn btn-admin" onclick="saveUser()">💾 Save Account</button>
+        </div>
+    </div>
+</div>
+
+<!-- PERMISSIONS MODAL -->
+<div class="modal-overlay" id="permissionsModal">
+    <div class="modal modal-lg">
+        <div class="modal-header">
+            <h3 id="permModalTitle">Manage Permissions</h3>
+            <button class="modal-close" onclick="closeModal('permissionsModal')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div id="permUserInfo" style="background:var(--neutral-50);border-radius:8px;padding:12px;margin-bottom:16px;font-size:13px;"></div>
+            <div class="tab-bar">
+                <button class="tab-btn active" onclick="switchPermTab('modules',this)">Module Access</button>
+                <button class="tab-btn" onclick="switchPermTab('assessment',this)">Assessment Tools</button>
+                <button class="tab-btn" onclick="switchPermTab('data',this)">Data & Reports</button>
+                <button class="tab-btn" onclick="switchPermTab('limits',this)">Usage Limits</button>
+            </div>
+            <div class="tab-panel active" id="permTab-modules"><div class="permission-grid" id="modulePermGrid"></div></div>
+            <div class="tab-panel" id="permTab-assessment"><div class="permission-grid" id="assessPermGrid"></div></div>
+            <div class="tab-panel" id="permTab-data"><div class="permission-grid" id="dataPermGrid"></div></div>
+            <div class="tab-panel" id="permTab-limits"><div style="display:flex;flex-direction:column;gap:14px;" id="limitsGrid"></div></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('permissionsModal')">Cancel</button>
+            <button class="btn btn-admin" onclick="savePermissions()">💾 Save Permissions</button>
+        </div>
+    </div>
+</div>
+
+<!-- LINK STUDENTS MODAL -->
+<div class="modal-overlay" id="linkStudentsModal">
+    <div class="modal modal-lg">
+        <div class="modal-header">
+            <h3 id="linkModalTitle">Manage Student Roster</h3>
+            <button class="modal-close" onclick="closeModal('linkStudentsModal')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div id="teacherInfoBanner" style="background:var(--primary-light);border:1px solid #BFDBFE;border-radius:8px;padding:12px;margin-bottom:16px;font-size:13px;color:var(--primary-dark);"></div>
+            <div class="flex justify-between items-center mb-12">
+                <div class="search-box" style="width:260px;">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" placeholder="Search students..." id="studentSearchInput" oninput="filterLinkStudents()">
+                </div>
+                <button class="btn btn-success btn-sm" onclick="linkAllVisible()">+ Link All Shown</button>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                <div>
+                    <div class="text-sm font-bold mb-8" style="color:var(--neutral-600);">Available Students</div>
+                    <div style="border:1.5px solid var(--neutral-200);border-radius:8px;max-height:300px;overflow-y:auto;" id="availableStudentsList"></div>
+                </div>
+                <div>
+                    <div class="text-sm font-bold mb-8" style="color:var(--neutral-600);">Linked to This Teacher</div>
+                    <div style="border:1.5px solid var(--success);border-radius:8px;max-height:300px;overflow-y:auto;background:var(--success-light);" id="linkedStudentsList"></div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('linkStudentsModal')">Cancel</button>
+            <button class="btn btn-admin" onclick="saveLinkStudents()">💾 Save Roster</button>
+        </div>
+    </div>
+</div>
+
+<!-- VIEW ACCOUNT MODAL -->
+<div class="modal-overlay" id="viewAccountModal">
+    <div class="modal modal-lg">
+        <div class="modal-header">
+            <h3 id="viewAccountTitle">Account Details</h3>
+            <button class="modal-close" onclick="closeModal('viewAccountModal')">✕</button>
+        </div>
+        <div class="modal-body" id="viewAccountBody"></div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('viewAccountModal')">Close</button>
+            <button class="btn btn-primary" onclick="closeModal('viewAccountModal')">Edit Account</button>
+        </div>
+    </div>
+</div>
+
+<!-- BULK IMPORT MODAL -->
+<div class="modal-overlay" id="bulkImportModal">
+    <div class="modal modal-md">
+        <div class="modal-header">
+            <h3>Bulk Import Accounts</h3>
+            <button class="modal-close" onclick="closeModal('bulkImportModal')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div style="border:2px dashed var(--neutral-300);border-radius:var(--radius);padding:32px;text-align:center;margin-bottom:16px;cursor:pointer;transition:var(--transition);" onmouseenter="this.style.borderColor='var(--primary)'" onmouseleave="this.style.borderColor='var(--neutral-300)'">
+                <div style="font-size:36px;margin-bottom:10px;">📄</div>
+                <div class="font-bold mb-8">Drop CSV file here or click to upload</div>
+                <div class="text-sm text-muted">Supports .csv and .xlsx files</div>
+                <button class="btn btn-secondary mt-12" style="font-size:12px;">Browse File</button>
+            </div>
+            <div style="background:var(--neutral-50);border-radius:8px;padding:12px;">
+                <div class="text-sm font-bold mb-8">Required CSV Columns:</div>
+                <div style="font-family:monospace;font-size:11px;color:var(--neutral-600);">first_name, last_name, email, role (teacher/student), school, grade, subject, assign_to_teacher_email</div>
+            </div>
+            <div class="mt-12">
+                <button class="btn btn-secondary w-full" onclick="showToast('Downloading template...','info')">⬇️ Download CSV Template</button>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('bulkImportModal')">Cancel</button>
+            <button class="btn btn-admin" onclick="showToast('Importing accounts...','info');closeModal('bulkImportModal')">⬆️ Import Accounts</button>
+        </div>
+    </div>
+</div>
+
+<!-- HELP MODAL -->
+<div class="modal-overlay" id="helpModal">
+    <div class="modal modal-sm">
+        <div class="modal-header">
+            <h3>❓ Help & Support</h3>
+            <button class="modal-close" onclick="closeModal('helpModal')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                <button class="btn btn-secondary w-full" onclick="showToast('Opening documentation...','info')">📖 User Documentation</button>
+                <button class="btn btn-secondary w-full" onclick="showToast('Opening tutorials...','info')">🎥 Video Tutorials</button>
+                <button class="btn btn-secondary w-full" onclick="showToast('Opening support ticket...','info')">🎫 Submit Support Ticket</button>
+                <button class="btn btn-secondary w-full" onclick="showToast('Connecting to live chat...','info')">💬 Live Chat Support</button>
+            </div>
+            <div class="mt-16" style="font-size:12px;color:var(--neutral-400);text-align:center;">Platform Version 3.0.0 · ETS-CTB Compliant · ACTVET/MOE Aligned</div>
+        </div>
+    </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ============================================================
+//                        DATA STORE
+// ============================================================
+const DB = {
+    currentUser: null,
+    currentRole: null,
+    currentSection: 'adminDashboard',
+
+    accounts: [
+        { id:'A001', role:'admin',   firstName:'Sarah',  lastName:'Al-Zaabi',   email:'admin@mrtorky.edu',          password:'admin123',    school:'Platform HQ',                        status:'active',    createdAt:'2024-01-15', lastLogin:'2 hours ago',  avatar:'SZ', displayName:'' },
+        { id:'T001', role:'teacher', firstName:'Layla',  lastName:'Al-Rashid',  email:'l.alrashid@mawaheb.edu',     password:'teacher123',  school:'Al Mawaheb School — Abu Dhabi',      status:'active',    createdAt:'2024-02-10', lastLogin:'1 hour ago',   avatar:'LA', displayName:'', subject:'English Language Arts', grades:'Grade 7, Grade 8', studentIds:['S001','S002','S003','S004','S005'], permissions:{assessmentBuilder:true,itemBank:true,aiGrading:true,reports:true,moderation:true,maxStudents:35,maxAssessments:50} },
+        { id:'T002', role:'teacher', firstName:'Hassan', lastName:'Al-Farsi',   email:'h.alfarsi@mawaheb.edu',      password:'teacher123',  school:'Al Mawaheb School — Abu Dhabi',      status:'active',    createdAt:'2024-02-12', lastLogin:'3 hours ago',  avatar:'HF', displayName:'', subject:'Mathematics',          grades:'Grade 5, Grade 6', studentIds:['S006','S007','S008'], permissions:{assessmentBuilder:true,itemBank:true,aiGrading:false,reports:true,moderation:false,maxStudents:30,maxAssessments:30} },
+        { id:'T003', role:'teacher', firstName:'Mariam', lastName:'Khalil',     email:'m.khalil@gems.edu',          password:'teacher123',  school:'GEMS Wellington Academy',            status:'pending',   createdAt:'2024-03-01', lastLogin:'Never',        avatar:'MK', displayName:'', subject:'Science',              grades:'Grade 9, Grade 10', studentIds:[], permissions:{assessmentBuilder:false,itemBank:false,aiGrading:false,reports:false,moderation:false,maxStudents:30,maxAssessments:20} },
+        { id:'T004', role:'teacher', firstName:'Omar',   lastName:'Mansouri',   email:'o.mansouri@daa.edu',         password:'teacher123',  school:'Dubai American Academy',             status:'active',    createdAt:'2024-02-20', lastLogin:'Yesterday',    avatar:'OM', displayName:'', subject:'Social Studies',       grades:'Grade 10, Grade 11', studentIds:['S009','S010'], permissions:{assessmentBuilder:true,itemBank:true,aiGrading:true,reports:true,moderation:true,maxStudents:40,maxAssessments:60} },
+        { id:'T005', role:'teacher', firstName:'Fatima', lastName:'Al-Bloushi', email:'f.albloushi@mawaheb.edu',    password:'teacher123',  school:'Al Mawaheb School — Abu Dhabi',      status:'suspended', createdAt:'2024-01-20', lastLogin:'2 weeks ago',  avatar:'FB', displayName:'', subject:'Arabic Language',      grades:'Grade 7, Grade 8, Grade 9', studentIds:['S011'], permissions:{assessmentBuilder:false,itemBank:false,aiGrading:false,reports:false,moderation:false,maxStudents:0,maxAssessments:0} },
+        { id:'S001', role:'student', firstName:'Ahmed',  lastName:'Al-Rashid',  email:'ahmed.s@mawaheb.edu',        password:'student123',  school:'Al Mawaheb School — Abu Dhabi',      status:'active',    createdAt:'2024-02-15', lastLogin:'30 minutes ago',avatar:'AR', displayName:'', grade:'Grade 7', teacherId:'T001', scores:{avg:74,lastTest:'Unit 3',lastScore:74} },
+        { id:'S002', role:'student', firstName:'Fatima', lastName:'Hassan',     email:'fatima.s@mawaheb.edu',       password:'student123',  school:'Al Mawaheb School — Abu Dhabi',      status:'active',    createdAt:'2024-02-15', lastLogin:'1 hour ago',   avatar:'FH', displayName:'', grade:'Grade 7', teacherId:'T001', scores:{avg:96,lastTest:'Unit 3',lastScore:96} },
+        { id:'S003', role:'student', firstName:'Omar',   lastName:'Abdullah',   email:'omar.s@mawaheb.edu',         password:'student123',  school:'Al Mawaheb School — Abu Dhabi',      status:'active',    createdAt:'2024-02-15', lastLogin:'2 hours ago',  avatar:'OA', displayName:'', grade:'Grade 7', teacherId:'T001', scores:{avg:56,lastTest:'Unit 3',lastScore:56} },
+        { id:'S004', role:'student', firstName:'Maryam', lastName:'Salem',      email:'maryam.s@mawaheb.edu',       password:'student123',  school:'Al Mawaheb School — Abu Dhabi',      status:'active',    createdAt:'2024-02-15', lastLogin:'4 hours ago',  avatar:'MS', displayName:'', grade:'Grade 7', teacherId:'T001', scores:{avg:86,lastTest:'Unit 3',lastScore:86} },
+        { id:'S005', role:'student', firstName:'Khalid', lastName:'Ibrahim',    email:'khalid.s@mawaheb.edu',       password:'student123',  school:'Al Mawaheb School — Abu Dhabi',      status:'active',    createdAt:'2024-02-15', lastLogin:'Yesterday',    avatar:'KI', displayName:'', grade:'Grade 8', teacherId:'T001', scores:{avg:68,lastTest:'Unit 3',lastScore:68} },
+        { id:'S006', role:'student', firstName:'Noura',  lastName:'Ahmed',      email:'noura.s@mawaheb.edu',        password:'student123',  school:'Al Mawaheb School — Abu Dhabi',      status:'active',    createdAt:'2024-02-20', lastLogin:'1 hour ago',   avatar:'NA', displayName:'', grade:'Grade 5', teacherId:'T002', scores:{avg:82,lastTest:'Fractions Quiz',lastScore:82} },
+        { id:'S007', role:'student', firstName:'Yusuf',  lastName:'Al-Mansouri',email:'yusuf.s@mawaheb.edu',        password:'student123',  school:'Al Mawaheb School — Abu Dhabi',      status:'active',    createdAt:'2024-02-20', lastLogin:'Yesterday',    avatar:'YM', displayName:'', grade:'Grade 5', teacherId:'T002', scores:{avg:71,lastTest:'Fractions Quiz',lastScore:71} },
+        { id:'S008', role:'student', firstName:'Aisha',  lastName:'Khalil',     email:'aisha.s@mawaheb.edu',        password:'student123',  school:'Al Mawaheb School — Abu Dhabi',      status:'inactive',  createdAt:'2024-02-20', lastLogin:'2 weeks ago',  avatar:'AK', displayName:'', grade:'Grade 6', teacherId:'T002', scores:{avg:61,lastTest:'Fractions Quiz',lastScore:61} },
+        { id:'S009', role:'student', firstName:'Rashed', lastName:'Al-Dhaheri', email:'rashed.s@daa.edu',           password:'student123',  school:'Dubai American Academy',             status:'active',    createdAt:'2024-03-01', lastLogin:'3 hours ago',  avatar:'RD', displayName:'', grade:'Grade 10',teacherId:'T004', scores:{avg:79,lastTest:'WWI Unit Test',lastScore:79} },
+        { id:'S010', role:'student', firstName:'Shaikha',lastName:'Al-Marri',   email:'shaikha.s@daa.edu',          password:'student123',  school:'Dubai American Academy',             status:'active',    createdAt:'2024-03-01', lastLogin:'5 hours ago',  avatar:'SM', displayName:'', grade:'Grade 10',teacherId:'T004', scores:{avg:88,lastTest:'WWI Unit Test',lastScore:88} },
+        { id:'S011', role:'student', firstName:'Hamad',  lastName:'Al-Suwaidi', email:'hamad.s@mawaheb.edu',        password:'student123',  school:'Al Mawaheb School — Abu Dhabi',      status:'active',    createdAt:'2024-02-18', lastLogin:'3 days ago',   avatar:'HS', displayName:'', grade:'Grade 7', teacherId:'T005', scores:{avg:65,lastTest:'Arabic Grammar',lastScore:65} }
+    ],
+
+    activityLog: [
+        {type:'success', text:'New teacher account created: Omar Mansouri',              time:'5 minutes ago'},
+        {type:'warning', text:'Teacher Fatima Al-Bloushi account suspended by admin',    time:'2 hours ago'},
+        {type:'info',    text:'3 students linked to teacher Layla Al-Rashid',            time:'3 hours ago'},
+        {type:'success', text:'Bulk import: 12 student accounts created',               time:'1 day ago'},
+        {type:'danger',  text:'Failed login attempt: unknown@test.com',                  time:'1 day ago'},
+        {type:'info',    text:'Permissions updated for Hassan Al-Farsi',                 time:'2 days ago'},
+        {type:'success', text:'New assessment published by Layla Al-Rashid',             time:'2 days ago'},
+        {type:'warning', text:'Pending approval: Mariam Khalil (GEMS Wellington)',       time:'3 days ago'}
+    ],
+
+    assessments: [
+        {id:'ASS001', title:'Unit 3 — Informational Text Analysis', teacher:'T001', subject:'ELA',           grade:'Grade 7',  items:25, status:'active', students:5, avgScore:74},
+        {id:'ASS002', title:'Fractions & Decimals Quiz',            teacher:'T002', subject:'Math',          grade:'Grade 5',  items:15, status:'active', students:3, avgScore:71},
+        {id:'ASS003', title:'WWI Unit Test',                        teacher:'T004', subject:'Social Studies', grade:'Grade 10', items:30, status:'active', students:2, avgScore:84}
+    ]
+};
+
+// ============================================================
+//           DISPLAY-NAME HELPERS  ← ONLY NEW CODE
+// ============================================================
+
+/** Return the name shown in the sidebar for a given user object */
+function getDisplayName(user) {
+    if (!user) return '';
+    return (user.displayName && user.displayName.trim() !== '')
+        ? user.displayName
+        : user.firstName + ' ' + user.lastName;
+}
+
+/** Compute initials from the current display name */
+function getInitials(user) {
+    const name = getDisplayName(user).trim();
+    const parts = name.split(/\s+/);
+    if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    return name.substring(0, 2).toUpperCase();
+}
+
+/** Sync sidebar avatar + name text from DB.currentUser */
+function refreshSidebarUser() {
+    const user = DB.currentUser;
+    if (!user) return;
+    const nameEl  = document.getElementById('displayNameText');
+    const emailEl = document.getElementById('userEmailDisplay');
+    const avatarEl= document.getElementById('userAvatar');
+    if (nameEl)  nameEl.textContent  = getDisplayName(user);
+    if (emailEl) emailEl.textContent = user.email;
+    if (avatarEl) avatarEl.textContent = getInitials(user);
+}
+
+/** Switch sidebar footer into edit mode */
+function startEditName() {
+    const user = DB.currentUser;
+    if (!user) return;
+    const textEl    = document.getElementById('displayNameText');
+    const inputEl   = document.getElementById('displayNameInput');
+    const editBtn   = document.getElementById('editNameBtn');
+    const confirmBtn= document.getElementById('confirmNameBtn');
+
+    inputEl.value = getDisplayName(user);
+    textEl.style.display    = 'none';
+    inputEl.style.display   = 'block';
+    editBtn.style.display   = 'none';
+    confirmBtn.style.display= 'inline-flex';
+    inputEl.focus();
+    inputEl.select();
+}
+
+/** Save the new display name and switch back to text mode */
+function saveDisplayName() {
+    const user = DB.currentUser;
+    if (!user) return;
+    const textEl    = document.getElementById('displayNameText');
+    const inputEl   = document.getElementById('displayNameInput');
+    const editBtn   = document.getElementById('editNameBtn');
+    const confirmBtn= document.getElementById('confirmNameBtn');
+
+    const newName = inputEl.value.trim();
+    if (newName === '') {
+        // If blank, revert to real name
+        user.displayName = '';
+    } else {
+        user.displayName = newName;
+    }
+
+    // Persist back in DB array too
+    const dbUser = DB.accounts.find(a => a.id === user.id);
+    if (dbUser) dbUser.displayName = user.displayName;
+
+    // Switch back to text mode
+    textEl.style.display    = 'inline';
+    inputEl.style.display   = 'none';
+    editBtn.style.display   = 'inline-flex';
+    confirmBtn.style.display= 'none';
+
+    refreshSidebarUser();
+    showToast('Display name updated ✅', 'success');
+}
+
+/** Allow Enter to save, Escape to cancel */
+function handleNameKey(e) {
+    if (e.key === 'Enter')  { e.preventDefault(); saveDisplayName(); }
+    if (e.key === 'Escape') { cancelEditName(); }
+}
+
+/** Cancel without saving */
+function cancelEditName() {
+    const textEl    = document.getElementById('displayNameText');
+    const inputEl   = document.getElementById('displayNameInput');
+    const editBtn   = document.getElementById('editNameBtn');
+    const confirmBtn= document.getElementById('confirmNameBtn');
+    textEl.style.display    = 'inline';
+    inputEl.style.display   = 'none';
+    editBtn.style.display   = 'inline-flex';
+    confirmBtn.style.display= 'none';
+}
+
+// ============================================================
+//                    NAVIGATION CONFIG
+// ============================================================
+const navConfig = {
+    admin: [
+        {section:'adminDashboard',   icon:'📊', label:'Dashboard',          group:'Overview'},
+        {section:'adminAccounts',    icon:'👥', label:'All Accounts',        group:'Account Management', badge:'3'},
+        {section:'adminTeachers',    icon:'📚', label:'Teachers',            group:'Account Management'},
+        {section:'adminStudents',    icon:'🎒', label:'Students',            group:'Account Management'},
+        {section:'adminPending',     icon:'⏳', label:'Pending Approvals',   group:'Account Management', badge:'2'},
+        {section:'adminPermissions', icon:'🔐', label:'Permissions',         group:'Access Control'},
+        {section:'adminSchools',     icon:'🏫', label:'Schools',             group:'Access Control'},
+        {section:'adminAssessments', icon:'📝', label:'All Assessments',     group:'Platform Data'},
+        {section:'adminActivity',    icon:'📋', label:'Activity Log',        group:'Platform Data'},
+        {section:'adminSettings',    icon:'⚙️', label:'Platform Settings',   group:'System'}
+    ],
+    teacher: [
+        {section:'teacherDashboard',   icon:'📊', label:'Dashboard',           group:'Main'},
+        {section:'teacherStudents',    icon:'🎒', label:'My Students',          group:'Students'},
+        {section:'teacherAssessments', icon:'📝', label:'Assessments',          group:'Assessment'},
+        {section:'teacherBuilder',     icon:'✏️', label:'Assessment Builder',   group:'Assessment'},
+        {section:'teacherItemBank',    icon:'📦', label:'Item Bank',            group:'Assessment'},
+        {section:'teacherReports',     icon:'📈', label:'Reports',              group:'Analytics'},
+        {section:'teacherFeedback',    icon:'💬', label:'Student Feedback',     group:'Analytics'}
+    ],
+    student: [
+        {section:'studentDashboard', icon:'📊', label:'My Dashboard', group:'Main'},
+        {section:'studentTests',     icon:'📝', label:'My Assessments',group:'Learning'},
+        {section:'studentFeedback',  icon:'💬', label:'My Feedback',   group:'Learning'},
+        {section:'studentProgress',  icon:'📈', label:'My Progress',   group:'Learning'},
+        {section:'studentProfile',   icon:'👤', label:'My Profile',    group:'Account'}
+    ]
+};
+
+// ============================================================
+//                      LOGIN SYSTEM
+// ============================================================
+let currentLoginRole = 'admin';
+
+const demoAccounts = {
+    admin:   [{label:'Sarah Al-Zaabi',    email:'admin@mrtorky.edu',          pass:'admin123',   info:'Platform Administrator'}],
+    teacher: [
+        {label:'Layla Al-Rashid',  email:'l.alrashid@mawaheb.edu',  pass:'teacher123', info:'ELA · Grade 7-8 · 5 Students'},
+        {label:'Hassan Al-Farsi',  email:'h.alfarsi@mawaheb.edu',   pass:'teacher123', info:'Math · Grade 5-6 · 3 Students'},
+        {label:'Omar Mansouri',    email:'o.mansouri@daa.edu',       pass:'teacher123', info:'Social Studies · Grade 10-11'}
+    ],
+    student: [
+        {label:'Ahmed Al-Rashid',  email:'ahmed.s@mawaheb.edu',     pass:'student123', info:'Grade 7 · Avg: 74%'},
+        {label:'Fatima Hassan',    email:'fatima.s@mawaheb.edu',     pass:'student123', info:'Grade 7 · Avg: 96%'},
+        {label:'Omar Abdullah',    email:'omar.s@mawaheb.edu',       pass:'student123', info:'Grade 7 · Avg: 56%'}
+    ]
+};
+
+function showLogin(role) {
+    currentLoginRole = role;
+    document.getElementById('portalScreen').style.display = 'none';
+    document.getElementById('loginScreen').classList.add('open');
+
+    const configs = {
+        admin:   {badge:'🛡️ Administrator', title:'Admin Login',   subtitle:'System Administration Portal',                          cls:'admin'},
+        teacher: {badge:'📚 Teacher',        title:'Teacher Login', subtitle:'Educator Portal — Build & Manage Assessments',          cls:'teacher'},
+        student: {badge:'🎒 Student',        title:'Student Login', subtitle:'Student Portal — Take Assessments & View Feedback',     cls:'student'}
+    };
+    const c = configs[role];
+    const badge = document.getElementById('loginRoleBadge');
+    badge.textContent = c.badge;
+    badge.className = 'login-role-badge ' + c.cls;
+    document.getElementById('loginTitle').textContent    = c.title;
+    document.getElementById('loginSubtitle').textContent = c.subtitle;
+
+    const demoEl = document.getElementById('demoAccounts');
+    demoEl.innerHTML = '<p>Quick Demo Access</p>' +
+        demoAccounts[role].map(d =>
+            `<button class="demo-account-btn" onclick="fillDemo('${d.email}','${d.pass}')">
+                <strong>${d.label}</strong><span>${d.info}</span>
+            </button>`
+        ).join('');
+}
+
+function fillDemo(email, pass) {
+    document.getElementById('loginEmail').value    = email;
+    document.getElementById('loginPassword').value = pass;
+}
+
+function doLogin() {
+    const email = document.getElementById('loginEmail').value.trim();
+    const pass  = document.getElementById('loginPassword').value.trim();
+    if (!email || !pass) { showToast('Please enter email and password','error'); return; }
+
+    const user = DB.accounts.find(a => a.email === email && a.password === pass && a.role === currentLoginRole);
+    if (!user)               { showToast('Invalid credentials. Try demo accounts above.','error');            return; }
+    if (user.status === 'suspended') { showToast('Account suspended. Contact administrator.','error');        return; }
+    if (user.status === 'pending')   { showToast('Account pending approval. Contact administrator.','warning'); return; }
+    if (user.status === 'inactive')  { showToast('Account inactive. Contact administrator.','warning');        return; }
+
+    DB.currentUser = user;
+    DB.currentRole = user.role;
+    document.getElementById('loginScreen').classList.remove('open');
+    launchApp(user);
+}
+
+function doLogout() {
+    if (!confirm('Are you sure you want to logout?')) return;
+    DB.currentUser = null;
+    DB.currentRole = null;
+    document.getElementById('mainApp').style.display = 'none';
+    document.getElementById('portalScreen').style.display = 'flex';
+    showToast('Logged out successfully','success');
+}
+
+function backToPortal() {
+    document.getElementById('loginScreen').classList.remove('open');
+    document.getElementById('portalScreen').style.display = 'flex';
+}
+
+function togglePwd() {
+    const inp = document.getElementById('loginPassword');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+// ============================================================
+//                      APP LAUNCH
+// ============================================================
+function launchApp(user) {
+    const app = document.getElementById('mainApp');
+    app.style.display = 'flex';
+    app.style.flexDirection = 'row';
+
+    const sidebar = document.getElementById('sidebar');
+    sidebar.className = 'sidebar ' + user.role + '-theme';
+    document.getElementById('roleIndicator').textContent = user.role.toUpperCase();
+
+    // Populate sidebar user card
+    refreshSidebarUser();
+
+    buildSidebar(user.role);
+
+    const defaultSection = {admin:'adminDashboard', teacher:'teacherDashboard', student:'studentDashboard'}[user.role];
+    navigate(defaultSection);
+
+    showToast('Welcome back, ' + getDisplayName(user) + '! 👋','success');
+}
+
+function buildSidebar(role) {
+    const nav = document.getElementById('sidebarNav');
+    const items = navConfig[role];
+    let lastGroup = '', html = '';
+    items.forEach(item => {
+        if (item.group !== lastGroup) { html += `<div class="nav-section-label">${item.group}</div>`; lastGroup = item.group; }
+        html += `<button class="nav-item" id="nav-${item.section}" onclick="navigate('${item.section}',this)">
+            <div class="nav-icon">${item.icon}</div>
+            ${item.label}
+            ${item.badge ? `<span class="nav-badge">${item.badge}</span>` : ''}
+        </button>`;
+    });
+    nav.innerHTML = html;
+}
+
+// ============================================================
+//                      NAVIGATION
+// ============================================================
+function navigate(section, el) {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const navBtn = document.getElementById('nav-' + section);
+    if (navBtn) navBtn.classList.add('active');
+
+    const titles = {
+        adminDashboard:'Admin Dashboard', adminAccounts:'All Accounts', adminTeachers:'Teacher Accounts',
+        adminStudents:'Student Accounts', adminPending:'Pending Approvals', adminPermissions:'Permissions Manager',
+        adminSchools:'Schools', adminAssessments:'All Assessments', adminActivity:'Activity Log',
+        adminSettings:'Platform Settings', teacherDashboard:'Teacher Dashboard', teacherStudents:'My Students',
+        teacherAssessments:'My Assessments', teacherBuilder:'Assessment Builder', teacherItemBank:'Item Bank',
+        teacherReports:'Reports & Analytics', teacherFeedback:'Student Feedback',
+        studentDashboard:'My Dashboard', studentTests:'My Assessments', studentFeedback:'My Feedback',
+        studentProgress:'My Progress', studentProfile:'My Profile'
+    };
+    document.getElementById('pageTitle').textContent = titles[section] || section;
+
+    const content = document.getElementById('pageContent');
+    content.innerHTML = '';
+    const div = document.createElement('div');
+    div.className = 'section active';
+    div.id = 'section-' + section;
+    div.innerHTML = renderSection(section);
+    content.appendChild(div);
+
+    DB.currentSection = section;
+    closeSidebar();
+    window.scrollTo(0, 0);
+    setTimeout(() => postRender(section), 50);
+}
+
+function postRender(section) {
+    if (section === 'adminPermissions') renderPermissionsPage();
+    if (section === 'adminActivity')    renderActivityLog();
+    if (section === 'adminTeachers')    renderTeachersTable();
+    if (section === 'adminStudents')    renderStudentsTable();
+    if (section === 'adminAccounts')    renderAllAccountsTable();
+    if (section === 'adminPending')     renderPendingTable();
+    if (section === 'adminAssessments') renderAdminAssessments();
+    if (section === 'adminSchools')     renderSchoolsPage();
+    if (section === 'teacherStudents')  renderTeacherStudentsPage();
+    if (section === 'studentTests')     renderStudentTests();
+    if (section === 'studentProgress')  renderStudentProgress();
+}
+
+// ============================================================
+//                    SECTION RENDERERS
+// ============================================================
+function renderSection(section) {
+    const renderers = {
+        adminDashboard:   renderAdminDashboard,
+        adminAccounts:    renderAdminAccounts,
+        adminTeachers:    renderAdminTeachers,
+        adminStudents:    renderAdminStudents,
+        adminPending:     renderAdminPending,
+        adminPermissions: renderAdminPermissions,
+        adminSchools:     renderAdminSchools,
+        adminAssessments: renderAdminAssessmentsPage,
+        adminActivity:    renderAdminActivity,
+        adminSettings:    renderAdminSettings,
+        teacherDashboard: renderTeacherDashboard,
+        teacherStudents:  renderTeacherStudents,
+        teacherAssessments: renderTeacherAssessments,
+        teacherBuilder:   renderTeacherBuilder,
+        teacherItemBank:  renderTeacherItemBank,
+        teacherReports:   renderTeacherReports,
+        teacherFeedback:  renderTeacherFeedbackPage,
+        studentDashboard: renderStudentDashboard,
+        studentTests:     renderStudentTests2,
+        studentFeedback:  renderStudentFeedback,
+        studentProgress:  renderStudentProgress2,
+        studentProfile:   renderStudentProfile
+    };
+    return renderers[section] ? renderers[section]() : '<div class="empty-state"><div class="empty-icon">🚧</div><div class="empty-title">Coming Soon</div></div>';
+}
+
+// ============================================================
+//              ADMIN DASHBOARD
+// ============================================================
+function renderAdminDashboard() {
+    const totalTeachers  = DB.accounts.filter(a=>a.role==='teacher').length;
+    const totalStudents  = DB.accounts.filter(a=>a.role==='student').length;
+    const activeTeachers = DB.accounts.filter(a=>a.role==='teacher'&&a.status==='active').length;
+    const pendingApprovals = DB.accounts.filter(a=>a.status==='pending').length;
+    const suspended      = DB.accounts.filter(a=>a.status==='suspended').length;
+    return `
+    <div class="flex justify-between items-center mb-16">
+        <div><h2 style="font-size:22px;font-weight:800;">System Overview</h2><p class="text-sm text-muted mt-4">Mr. Torky Platform Administration</p></div>
+        <div class="flex gap-8">
+            <button class="btn btn-secondary btn-sm" onclick="showModal('bulkImportModal')">⬆️ Bulk Import</button>
+            <button class="btn btn-admin" onclick="openAddUser('teacher')">+ Add Account</button>
+        </div>
+    </div>
+    <div class="stats-grid">
+        <div class="stat-card" onclick="navigate('adminTeachers')">
+            <div class="flex justify-between items-center"><div class="stat-icon blue">📚</div><span class="stat-change up">▲ Active: ${activeTeachers}</span></div>
+            <div class="stat-value">${totalTeachers}</div><div class="stat-label">Total Teachers</div>
+        </div>
+        <div class="stat-card" onclick="navigate('adminStudents')">
+            <div class="flex justify-between items-center"><div class="stat-icon green">🎒</div><span class="stat-change up">▲ ${DB.accounts.filter(a=>a.role==='student'&&a.status==='active').length} Active</span></div>
+            <div class="stat-value">${totalStudents}</div><div class="stat-label">Total Students</div>
+        </div>
+        <div class="stat-card" onclick="navigate('adminPending')">
+            <div class="flex justify-between items-center"><div class="stat-icon orange">⏳</div>${pendingApprovals>0?`<span class="stat-change down">⚠️ Needs Action</span>`:`<span class="stat-change up">✅ Clear</span>`}</div>
+            <div class="stat-value">${pendingApprovals}</div><div class="stat-label">Pending Approvals</div>
+        </div>
+        <div class="stat-card">
+            <div class="flex justify-between items-center"><div class="stat-icon red">🚫</div>${suspended>0?`<span class="stat-change down">⚠️ ${suspended} Suspended</span>`:`<span class="stat-change up">All Clear</span>`}</div>
+            <div class="stat-value">${DB.accounts.filter(a=>a.status==='active').length}</div><div class="stat-label">Active Accounts Total</div>
+        </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+        <div class="card">
+            <div class="card-header"><h3>🏫 Schools Overview</h3></div>
+            <div class="card-body">
+                ${getSchoolStats().map(s=>`<div class="chart-bar"><div class="chart-label" style="width:120px;font-size:11px;">${s.name}</div><div class="chart-bar-bg"><div class="chart-bar-fill" style="width:${s.pct}%;background:linear-gradient(90deg,var(--primary),var(--secondary));">${s.teachers}T / ${s.students}S</div></div></div>`).join('')}
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><h3>📋 Recent Activity</h3></div>
+            <div class="card-body" style="padding:0;">
+                ${DB.activityLog.slice(0,5).map(a=>`<div class="activity-item" style="padding:8px 16px;"><div class="activity-dot" style="background:${a.type==='success'?'var(--success)':a.type==='warning'?'var(--warning)':a.type==='danger'?'var(--danger)':'var(--primary)'}"></div><div class="activity-content"><div class="activity-text">${a.text}</div><div class="activity-time">${a.time}</div></div></div>`).join('')}
+                <div style="padding:10px 16px;text-align:center;"><button class="btn btn-ghost text-sm" onclick="navigate('adminActivity')">View All Activity →</button></div>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header"><h3>👥 Quick Account Overview</h3><button class="btn btn-admin btn-sm" onclick="navigate('adminAccounts')">View All Accounts</button></div>
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead><tr><th>Name</th><th>Role</th><th>School</th><th>Status</th><th>Last Login</th><th>Actions</th></tr></thead>
+                <tbody>${DB.accounts.slice(0,8).map(a=>`<tr>
+                    <td><div class="flex items-center gap-8"><div style="width:28px;height:28px;font-size:10px;border-radius:50%;background:${a.role==='admin'?'var(--admin-gradient)':a.role==='teacher'?'var(--teacher-gradient)':'var(--student-gradient)'};display:flex;align-items:center;justify-content:center;color:white;font-weight:700;flex-shrink:0;">${a.avatar}</div><strong>${getDisplayName(a)}</strong></div></td>
+                    <td><span class="badge badge-${a.role}">${a.role}</span></td>
+                    <td class="text-sm text-muted">${a.school}</td>
+                    <td><span class="badge badge-${a.status}">${a.status}</span></td>
+                    <td class="text-sm text-muted">${a.lastLogin}</td>
+                    <td><div class="flex gap-6"><button class="icon-btn" onclick="viewAccount('${a.id}')" title="View">👁️</button><button class="icon-btn" onclick="openPermissions('${a.id}')" title="Permissions">🔐</button><button class="icon-btn danger" onclick="toggleStatus('${a.id}')" title="Toggle Status">🔄</button></div></td>
+                </tr>`).join('')}</tbody>
+            </table>
+        </div>
+    </div>`;
+}
+
+// ============================================================
+//              ADMIN — ALL ACCOUNTS
+// ============================================================
+function renderAdminAccounts() {
+    return `
+    <div class="flex justify-between items-center mb-16">
+        <div><h2 style="font-size:22px;font-weight:800;">All Accounts</h2><p class="text-sm text-muted mt-4">${DB.accounts.length} total accounts across all roles</p></div>
+        <div class="flex gap-8">
+            <button class="btn btn-secondary btn-sm" onclick="showModal('bulkImportModal')">⬆️ Bulk Import</button>
+            <button class="btn btn-secondary btn-sm" onclick="showToast('Exporting accounts...','info')">⬇️ Export CSV</button>
+            <button class="btn btn-admin" onclick="openAddUser('teacher')">+ New Account</button>
+        </div>
+    </div>
+    <div class="card mb-16">
+        <div class="card-body" style="padding:12px 16px;">
+            <div class="flex gap-12 flex-wrap items-center">
+                <div class="search-box" style="width:280px;"><span class="search-icon">🔍</span><input type="text" placeholder="Search by name, email, school..." id="allAccountSearch" oninput="renderAllAccountsTable()"></div>
+                <select class="form-input" style="width:auto;" id="roleFilter" onchange="renderAllAccountsTable()"><option value="">All Roles</option><option value="admin">Admin</option><option value="teacher">Teacher</option><option value="student">Student</option></select>
+                <select class="form-input" style="width:auto;" id="statusFilter" onchange="renderAllAccountsTable()"><option value="">All Status</option><option value="active">Active</option><option value="pending">Pending</option><option value="inactive">Inactive</option><option value="suspended">Suspended</option></select>
+                <select class="form-input" style="width:auto;" id="schoolFilter" onchange="renderAllAccountsTable()"><option value="">All Schools</option><option>Al Mawaheb School — Abu Dhabi</option><option>GEMS Wellington Academy</option><option>Dubai American Academy</option></select>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="table-wrapper">
+            <table class="data-table" id="allAccountsTable">
+                <thead><tr><th><input type="checkbox" onclick="selectAllAccounts(this)"></th><th>Name</th><th>Role</th><th>Email</th><th>School</th><th>Status</th><th>Created</th><th>Last Login</th><th>Actions</th></tr></thead>
+                <tbody id="allAccountsTbody"></tbody>
+            </table>
+        </div>
+        <div style="padding:12px 16px;border-top:1px solid var(--neutral-100);display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--neutral-500);">
+            <span id="accountCount">${DB.accounts.length} accounts</span>
+            <div class="flex gap-8">
+                <button class="btn btn-danger btn-sm" onclick="showToast('Select accounts first','warning')">Delete Selected</button>
+                <button class="btn btn-warning btn-sm" onclick="showToast('Select accounts first','warning')">Suspend Selected</button>
+                <button class="btn btn-success btn-sm" onclick="showToast('Select accounts first','warning')">Activate Selected</button>
+            </div>
+        </div>
+    </div>`;
+}
+
+function renderAllAccountsTable() {
+    const search  = (document.getElementById('allAccountSearch')?.value||'').toLowerCase();
+    const roleF   = document.getElementById('roleFilter')?.value||'';
+    const statusF = document.getElementById('statusFilter')?.value||'';
+    const schoolF = document.getElementById('schoolFilter')?.value||'';
+    let accounts = DB.accounts.filter(a=>{
+        const name=(getDisplayName(a)+' '+a.email+' '+a.school).toLowerCase();
+        return (!search||name.includes(search))&&(!roleF||a.role===roleF)&&(!statusF||a.status===statusF)&&(!schoolF||a.school===schoolF);
+    });
+    const tbody=document.getElementById('allAccountsTbody');
+    if(!tbody)return;
+    tbody.innerHTML=accounts.map(a=>`<tr>
+        <td><input type="checkbox" class="account-cb" value="${a.id}"></td>
+        <td><div class="flex items-center gap-8"><div style="width:28px;height:28px;font-size:10px;border-radius:50%;background:${a.role==='admin'?'var(--admin-gradient)':a.role==='teacher'?'var(--teacher-gradient)':'var(--student-gradient)'};display:flex;align-items:center;justify-content:center;color:white;font-weight:700;flex-shrink:0;">${a.avatar}</div><strong>${getDisplayName(a)}</strong></div></td>
+        <td><span class="badge badge-${a.role}">${a.role}</span></td>
+        <td class="text-sm" style="font-family:monospace;font-size:12px;">${a.email}</td>
+        <td class="text-sm text-muted">${a.school}</td>
+        <td><span class="badge badge-${a.status}">${a.status}</span></td>
+        <td class="text-sm text-muted">${a.createdAt}</td>
+        <td class="text-sm text-muted">${a.lastLogin}</td>
+        <td><div class="flex gap-4">
+            <button class="icon-btn" onclick="viewAccount('${a.id}')" title="View Account">👁️</button>
+            <button class="icon-btn" onclick="editAccount('${a.id}')" title="Edit">✏️</button>
+            <button class="icon-btn" onclick="openPermissions('${a.id}')" title="Permissions">🔐</button>
+            ${a.role==='teacher'?`<button class="icon-btn success" onclick="openLinkStudents('${a.id}')" title="Manage Students">🎒</button>`:''}
+            <button class="icon-btn danger" onclick="toggleStatus('${a.id}')" title="Toggle Status">🔄</button>
+            <button class="icon-btn danger" onclick="deleteAccount('${a.id}')" title="Delete">🗑️</button>
+        </div></td>
+    </tr>`).join('')||`<tr><td colspan="9" class="text-center text-muted" style="padding:32px;">No accounts match your filters.</td></tr>`;
+    const counter=document.getElementById('accountCount');
+    if(counter)counter.textContent=accounts.length+' accounts';
+}
+
+// ============================================================
+//              ADMIN — TEACHERS
+// ============================================================
+function renderAdminTeachers() {
+    return `
+    <div class="flex justify-between items-center mb-16">
+        <div><h2 style="font-size:22px;font-weight:800;">Teacher Accounts</h2><p class="text-sm text-muted mt-4">${DB.accounts.filter(a=>a.role==='teacher').length} teachers registered</p></div>
+        <div class="flex gap-8"><button class="btn btn-secondary btn-sm" onclick="showModal('bulkImportModal')">⬆️ Bulk Import</button><button class="btn btn-admin" onclick="openAddUser('teacher')">+ Add Teacher</button></div>
+    </div>
+    <div class="card mb-16"><div class="card-body" style="padding:12px 16px;"><div class="flex gap-12 flex-wrap">
+        <div class="search-box" style="width:280px;"><span class="search-icon">🔍</span><input type="text" placeholder="Search teachers..." id="teacherSearch" oninput="renderTeachersTable()"></div>
+        <select class="form-input" style="width:auto;" id="teacherStatusFilter" onchange="renderTeachersTable()"><option value="">All Status</option><option value="active">Active</option><option value="pending">Pending</option><option value="suspended">Suspended</option></select>
+    </div></div></div>
+    <div class="card"><div class="table-wrapper"><table class="data-table"><thead><tr><th>Teacher</th><th>School</th><th>Subject / Grades</th><th>Students</th><th>Permissions</th><th>Status</th><th>Last Login</th><th>Actions</th></tr></thead><tbody id="teachersTbody"></tbody></table></div></div>`;
+}
+
+function renderTeachersTable() {
+    const search  = (document.getElementById('teacherSearch')?.value||'').toLowerCase();
+    const statusF = document.getElementById('teacherStatusFilter')?.value||'';
+    const teachers = DB.accounts.filter(a=>{
+        if(a.role!=='teacher')return false;
+        const name=(getDisplayName(a)+' '+a.email+' '+a.school).toLowerCase();
+        return (!search||name.includes(search))&&(!statusF||a.status===statusF);
+    });
+    const tbody=document.getElementById('teachersTbody');
+    if(!tbody)return;
+    const avatarColors=['#1A56DB','#7E3AF2','#057A55','#C27803','#DC2626'];
+    tbody.innerHTML=teachers.map(t=>{
+        const linkedStudents=DB.accounts.filter(a=>a.role==='student'&&a.teacherId===t.id);
+        const permCount=t.permissions?Object.values(t.permissions).filter(v=>v===true).length:0;
+        const studentAvatars=linkedStudents.slice(0,4).map((s,i)=>`<div class="avatar-sm" style="background:${avatarColors[i%avatarColors.length]};">${s.avatar}</div>`).join('');
+        return `<tr>
+            <td><div class="flex items-center gap-8"><div style="width:32px;height:32px;font-size:12px;border-radius:50%;background:var(--teacher-gradient);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;flex-shrink:0;">${t.avatar}</div><div><div class="font-600">${getDisplayName(t)}</div><div class="text-xs text-muted">${t.email}</div></div></div></td>
+            <td class="text-sm">${t.school}</td>
+            <td class="text-sm"><div class="font-600">${t.subject||'—'}</div><div class="text-xs text-muted">${t.grades||'—'}</div></td>
+            <td><div class="flex items-center gap-8"><div class="avatar-group">${studentAvatars}</div><span class="text-sm font-600">${linkedStudents.length}${t.permissions?.maxStudents?'/'+t.permissions.maxStudents:''}</span></div></td>
+            <td><div class="text-xs" style="color:${permCount>=3?'var(--success)':permCount>=1?'var(--warning)':'var(--danger)'};font-weight:700;">${permCount} / 5 active</div><div class="text-xs text-muted">modules enabled</div></td>
+            <td><span class="badge badge-${t.status}">${t.status}</span></td>
+            <td class="text-sm text-muted">${t.lastLogin}</td>
+            <td><div class="flex gap-4">
+                <button class="icon-btn" onclick="viewAccount('${t.id}')" title="View">👁️</button>
+                <button class="icon-btn" onclick="openPermissions('${t.id}')" title="Permissions">🔐</button>
+                <button class="icon-btn success" onclick="openLinkStudents('${t.id}')" title="Manage Students">🎒</button>
+                <button class="icon-btn" onclick="sendResetEmail('${t.id}')" title="Reset Password">🔑</button>
+                <button class="icon-btn danger" onclick="toggleStatus('${t.id}')" title="Toggle Status">🔄</button>
+                <button class="icon-btn danger" onclick="deleteAccount('${t.id}')" title="Delete">🗑️</button>
+            </div></td>
+        </tr>`;
+    }).join('')||'<tr><td colspan="8" class="text-center text-muted" style="padding:32px;">No teachers found.</td></tr>';
+}
+
+// ============================================================
+//              ADMIN — STUDENTS
+// ============================================================
+function renderAdminStudents() {
+    return `
+    <div class="flex justify-between items-center mb-16">
+        <div><h2 style="font-size:22px;font-weight:800;">Student Accounts</h2><p class="text-sm text-muted mt-4">${DB.accounts.filter(a=>a.role==='student').length} students registered</p></div>
+        <div class="flex gap-8"><button class="btn btn-secondary btn-sm" onclick="showModal('bulkImportModal')">⬆️ Bulk Import</button><button class="btn btn-admin" onclick="openAddUser('student')">+ Add Student</button></div>
+    </div>
+    <div class="card mb-16"><div class="card-body" style="padding:12px 16px;"><div class="flex gap-12 flex-wrap">
+        <div class="search-box" style="width:280px;"><span class="search-icon">🔍</span><input type="text" placeholder="Search students..." id="studentTableSearch" oninput="renderStudentsTable()"></div>
+        <select class="form-input" style="width:auto;" id="studentTeacherF" onchange="renderStudentsTable()"><option value="">All Teachers</option>${DB.accounts.filter(a=>a.role==='teacher').map(t=>`<option value="${t.id}">${getDisplayName(t)}</option>`).join('')}</select>
+        <select class="form-input" style="width:auto;" id="studentStatusF" onchange="renderStudentsTable()"><option value="">All Status</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+    </div></div></div>
+    <div class="card"><div class="table-wrapper"><table class="data-table"><thead><tr><th>Student</th><th>Grade</th><th>School</th><th>Linked Teacher</th><th>Avg Score</th><th>Last Assessment</th><th>Status</th><th>Actions</th></tr></thead><tbody id="studentsTbody"></tbody></table></div></div>`;
+}
+
+function renderStudentsTable() {
+    const search  = (document.getElementById('studentTableSearch')?.value||'').toLowerCase();
+    const teacherF= document.getElementById('studentTeacherF')?.value||'';
+    const statusF = document.getElementById('studentStatusF')?.value||'';
+    const students=DB.accounts.filter(a=>{
+        if(a.role!=='student')return false;
+        const name=(getDisplayName(a)+' '+a.email).toLowerCase();
+        return (!search||name.includes(search))&&(!teacherF||a.teacherId===teacherF)&&(!statusF||a.status===statusF);
+    });
+    const tbody=document.getElementById('studentsTbody');
+    if(!tbody)return;
+    tbody.innerHTML=students.map(s=>{
+        const teacher=DB.accounts.find(a=>a.id===s.teacherId);
+        const scoreColor=s.scores?.avg>=80?'var(--success)':s.scores?.avg>=65?'var(--warning)':'var(--danger)';
+        return `<tr>
+            <td><div class="flex items-center gap-8"><div style="width:30px;height:30px;font-size:11px;border-radius:50%;background:var(--student-gradient);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;flex-shrink:0;">${s.avatar}</div><div><div class="font-600">${getDisplayName(s)}</div><div class="text-xs text-muted">${s.email}</div></div></div></td>
+            <td class="text-sm">${s.grade||'—'}</td>
+            <td class="text-sm text-muted">${s.school}</td>
+            <td>${teacher?`<div class="flex items-center gap-6"><div style="width:22px;height:22px;font-size:9px;border-radius:50%;background:var(--teacher-gradient);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;">${teacher.avatar}</div><span class="text-sm">${getDisplayName(teacher)}</span></div>`:'<span class="text-xs text-muted italic">Unassigned</span>'}</td>
+            <td><span style="font-weight:700;color:${scoreColor};font-size:14px;">${s.scores?.avg||'—'}%</span></td>
+            <td class="text-sm text-muted">${s.scores?.lastTest||'—'}</td>
+            <td><span class="badge badge-${s.status}">${s.status}</span></td>
+            <td><div class="flex gap-4"><button class="icon-btn" onclick="viewAccount('${s.id}')" title="View">👁️</button><button class="icon-btn" onclick="reassignStudent('${s.id}')" title="Reassign Teacher">🔄</button><button class="icon-btn danger" onclick="toggleStatus('${s.id}')" title="Toggle Status">🚫</button><button class="icon-btn danger" onclick="deleteAccount('${s.id}')" title="Delete">🗑️</button></div></td>
+        </tr>`;
+    }).join('')||'<tr><td colspan="8" class="text-center text-muted" style="padding:32px;">No students found.</td></tr>';
+}
+
+// ============================================================
+//              ADMIN — PENDING
+// ============================================================
+function renderAdminPending() {
+    return `<div class="flex justify-between items-center mb-16"><div><h2 style="font-size:22px;font-weight:800;">Pending Approvals</h2><p class="text-sm text-muted mt-4">Accounts awaiting administrator approval</p></div></div><div class="card" id="pendingContainer"></div>`;
+}
+function renderPendingTable() {
+    const pending=DB.accounts.filter(a=>a.status==='pending');
+    const container=document.getElementById('pendingContainer');
+    if(!container)return;
+    if(pending.length===0){container.innerHTML='<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-title">All Clear!</div><div class="empty-desc">No pending approvals at this time.</div></div>';return;}
+    container.innerHTML=`<div class="table-wrapper"><table class="data-table"><thead><tr><th>Name</th><th>Role</th><th>Email</th><th>School</th><th>Requested</th><th>Actions</th></tr></thead><tbody>${pending.map(a=>`<tr><td><strong>${getDisplayName(a)}</strong></td><td><span class="badge badge-${a.role}">${a.role}</span></td><td class="text-sm">${a.email}</td><td class="text-sm text-muted">${a.school}</td><td class="text-sm text-muted">${a.createdAt}</td><td><div class="flex gap-6"><button class="btn btn-success btn-sm" onclick="approveAccount('${a.id}')">✅ Approve</button><button class="btn btn-danger btn-sm" onclick="rejectAccount('${a.id}')">❌ Reject</button><button class="icon-btn" onclick="viewAccount('${a.id}')">👁️</button></div></td></tr>`).join('')}</tbody></table></div>`;
+}
+
+// ============================================================
+//              ADMIN — PERMISSIONS PAGE
+// ============================================================
+function renderAdminPermissions() {
+    return `<div class="flex justify-between items-center mb-16"><div><h2 style="font-size:22px;font-weight:800;">Permissions Manager</h2><p class="text-sm text-muted mt-4">Click a teacher to manage their module access and limits</p></div></div><div id="permissionsPageContent"></div>`;
+}
+function renderPermissionsPage() {
+    const teachers=DB.accounts.filter(a=>a.role==='teacher');
+    const container=document.getElementById('permissionsPageContent');
+    if(!container)return;
+    container.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;">${teachers.map(t=>{
+        const p=t.permissions||{};
+        const student_count=DB.accounts.filter(a=>a.role==='student'&&a.teacherId===t.id).length;
+        return `<div class="card" style="cursor:pointer;transition:var(--transition);" onmouseenter="this.style.boxShadow='var(--shadow-md)'" onmouseleave="this.style.boxShadow='var(--shadow-sm)'">
+            <div class="card-header"><div class="flex items-center gap-8"><div style="width:34px;height:34px;font-size:13px;border-radius:50%;background:var(--teacher-gradient);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;">${t.avatar}</div><div><div class="font-600" style="font-size:14px;">${getDisplayName(t)}</div><div class="text-xs text-muted">${t.subject||'No subject set'}</div></div></div><span class="badge badge-${t.status}">${t.status}</span></div>
+            <div class="card-body">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;">${[['Assessment Builder',p.assessmentBuilder],['Item Bank',p.itemBank],['AI Grading',p.aiGrading],['Reports & Analytics',p.reports],['Moderation Center',p.moderation]].map(([label,enabled])=>`<div style="display:flex;align-items:center;gap:5px;padding:5px 8px;border-radius:6px;background:${enabled?'var(--success-light)':'var(--neutral-100)'};font-size:11px;font-weight:600;color:${enabled?'var(--success)':'var(--neutral-500)'};">${enabled?'✅':'⬜'} ${label}</div>`).join('')}</div>
+                <div class="flex justify-between text-xs text-muted mb-12"><span>Students: <strong>${student_count}/${p.maxStudents||0}</strong></span><span>Max Assessments: <strong>${p.maxAssessments||0}</strong></span></div>
+                <button class="btn btn-admin btn-sm w-full" onclick="openPermissions('${t.id}')">🔐 Manage Permissions</button>
+            </div>
+        </div>`;
+    }).join('')}</div>`;
+}
+
+// ============================================================
+//              ADMIN — SCHOOLS
+// ============================================================
+function renderAdminSchools() {
+    return `<div class="flex justify-between items-center mb-16"><div><h2 style="font-size:22px;font-weight:800;">Schools</h2><p class="text-sm text-muted mt-4">Manage registered schools</p></div><button class="btn btn-admin" onclick="showToast('Add school feature coming soon','info')">+ Add School</button></div><div id="schoolsContent"></div>`;
+}
+function renderSchoolsPage() {
+    const schools=getSchoolStats();
+    const container=document.getElementById('schoolsContent');
+    if(!container)return;
+    container.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;">${schools.map(s=>`<div class="card"><div class="card-header"><h3>🏫 ${s.name}</h3></div><div class="card-body"><div class="flex justify-between mb-8"><span class="text-sm text-muted">Teachers</span><span class="text-sm font-bold">${s.teachers}</span></div><div class="flex justify-between mb-12"><span class="text-sm text-muted">Students</span><span class="text-sm font-bold">${s.students}</span></div><div class="progress-bar"><div class="progress-fill blue" style="width:${s.pct}%"></div></div><div class="flex gap-8 mt-12"><button class="btn btn-secondary btn-sm" onclick="showToast('Viewing ${s.name}','info')">View Details</button><button class="btn btn-secondary btn-sm" onclick="showToast('Exporting data...','info')">Export</button></div></div></div>`).join('')}</div>`;
+}
+
+// ============================================================
+//              ADMIN — ASSESSMENTS
+// ============================================================
+function renderAdminAssessmentsPage() {
+    return `<div class="flex justify-between items-center mb-16"><div><h2 style="font-size:22px;font-weight:800;">All Assessments</h2><p class="text-sm text-muted mt-4">Platform-wide assessment activity</p></div><button class="btn btn-secondary" onclick="showToast('Exporting report...','info')">⬇️ Export Report</button></div><div class="card" id="adminAssessmentsContainer"></div>`;
+}
+function renderAdminAssessments() {
+    const container=document.getElementById('adminAssessmentsContainer');
+    if(!container)return;
+    container.innerHTML=`<div class="table-wrapper"><table class="data-table"><thead><tr><th>Assessment</th><th>Teacher</th><th>Subject</th><th>Grade</th><th>Items</th><th>Students</th><th>Avg Score</th><th>Status</th></tr></thead><tbody>${DB.assessments.map(a=>{const teacher=DB.accounts.find(t=>t.id===a.teacher);return `<tr><td><strong>${a.title}</strong></td><td class="text-sm">${teacher?getDisplayName(teacher):'—'}</td><td class="text-sm">${a.subject}</td><td class="text-sm">${a.grade}</td><td class="text-sm">${a.items}</td><td class="text-sm">${a.students}</td><td><span style="font-weight:700;color:${a.avgScore>=80?'var(--success)':a.avgScore>=65?'var(--warning)':'var(--danger)'};">${a.avgScore}%</span></td><td><span class="badge badge-active">${a.status}</span></td></tr>`;}).join('')}</tbody></table></div>`;
+}
+
+// ============================================================
+//              ADMIN — ACTIVITY LOG
+// ============================================================
+function renderAdminActivity() {
+    return `<div class="flex justify-between items-center mb-16"><div><h2 style="font-size:22px;font-weight:800;">Activity Log</h2><p class="text-sm text-muted mt-4">All platform activity</p></div><button class="btn btn-secondary btn-sm" onclick="showToast('Exporting logs...','info')">⬇️ Export Logs</button></div><div class="card" id="activityContainer"></div>`;
+}
+function renderActivityLog() {
+    const container=document.getElementById('activityContainer');
+    if(!container)return;
+    const colors={success:'var(--success)',warning:'var(--warning)',danger:'var(--danger)',info:'var(--primary)'};
+    container.innerHTML=`<div style="padding:0 16px;">${DB.activityLog.map(a=>`<div class="activity-item" style="padding:12px 4px;"><div class="activity-dot" style="background:${colors[a.type]};width:10px;height:10px;margin-top:4px;"></div><div class="activity-content"><div class="activity-text" style="font-size:14px;">${a.text}</div><div class="activity-time">${a.time}</div></div></div>`).join('')}</div>`;
+}
+
+// ============================================================
+//              ADMIN — SETTINGS
+// ============================================================
+function renderAdminSettings() {
+    return `
+    <div class="mb-16"><h2 style="font-size:22px;font-weight:800;">Platform Settings</h2><p class="text-sm text-muted mt-4">Global configuration for Mr. Torky</p></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:900px;">
+        <div class="card"><div class="card-header"><h3>🔒 Security Settings</h3></div><div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
+            <div class="flex justify-between items-center"><div><div class="text-sm font-600">Two-Factor Authentication</div><div class="text-xs text-muted">Require 2FA for all teacher accounts</div></div><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+            <div class="flex justify-between items-center"><div><div class="text-sm font-600">Force Password Reset on First Login</div><div class="text-xs text-muted">New accounts must change password</div></div><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+            <div class="flex justify-between items-center"><div><div class="text-sm font-600">Session Timeout (minutes)</div></div><input type="number" class="form-input" style="width:80px;" value="60"></div>
+            <div class="flex justify-between items-center"><div><div class="text-sm font-600">Max Failed Login Attempts</div></div><input type="number" class="form-input" style="width:80px;" value="5"></div>
+        </div></div>
+        <div class="card"><div class="card-header"><h3>🎓 Default Teacher Permissions</h3></div><div class="card-body" style="display:flex;flex-direction:column;gap:10px;">
+            <div class="text-xs text-muted mb-8">New teacher accounts inherit these permissions by default</div>
+            ${[['Assessment Builder',true],['Item Bank Access',true],['AI Auto-Grading',false],['Reports & Analytics',true],['Moderation Center',false]].map(([label,def])=>`<div class="flex justify-between items-center"><span class="text-sm font-600">${label}</span><label class="toggle"><input type="checkbox" ${def?'checked':''}><span class="toggle-slider"></span></label></div>`).join('')}
+            <div class="divider"></div>
+            <div class="flex justify-between items-center"><span class="text-sm font-600">Default Max Students</span><input type="number" class="form-input" style="width:80px;" value="30"></div>
+            <div class="flex justify-between items-center"><span class="text-sm font-600">Default Max Assessments</span><input type="number" class="form-input" style="width:80px;" value="50"></div>
+        </div></div>
+        <div class="card"><div class="card-header"><h3>📧 Notification Settings</h3></div><div class="card-body" style="display:flex;flex-direction:column;gap:10px;">
+            ${[['New account registration alerts','Email alerts when teachers register',true],['Daily system report','Summary of all platform activity',true],['Failed login alerts','Alert when 5+ failed logins occur',true],['Low performance alerts','When class average drops below 60%',false]].map(([title,desc,checked])=>`<div class="flex justify-between items-center"><div><div class="text-sm font-600">${title}</div><div class="text-xs text-muted">${desc}</div></div><label class="toggle"><input type="checkbox" ${checked?'checked':''}><span class="toggle-slider"></span></label></div>`).join('')}
+        </div></div>
+        <div class="card"><div class="card-header"><h3>🤖 AI Engine Settings</h3></div><div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
+            <div class="form-group"><label class="form-label">AI Model</label><select class="form-input"><option>GPT-4o (Recommended)</option><option>GPT-4 Turbo</option><option>Claude 3.5 Sonnet</option></select></div>
+            <div class="form-group"><label class="form-label">Quality Gate Threshold</label><select class="form-input"><option>Strict (32+/36)</option><option>Standard (26+/36)</option><option>Lenient (18+/36)</option></select></div>
+            <div class="flex justify-between items-center"><div><div class="text-sm font-600">Auto-Moderation</div><div class="text-xs text-muted">Run ETS-CTB check on all AI items</div></div><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+            <div class="text-xs" style="background:var(--success-light);color:var(--success);border-radius:6px;padding:8px;font-weight:600;">🟢 AI Engine Connected: GPT-4o</div>
+        </div></div>
+    </div>
+    <div class="flex gap-10 mt-16"><button class="btn btn-admin btn-lg" onclick="showToast('Settings saved!','success')">💾 Save All Settings</button><button class="btn btn-secondary" onclick="showToast('Settings reset to defaults','info')">Reset Defaults</button></div>`;
+}
+
+// ============================================================
+//              TEACHER DASHBOARD
+// ============================================================
+function renderTeacherDashboard() {
+    const user=DB.currentUser;
+    const myStudents=DB.accounts.filter(a=>a.role==='student'&&a.teacherId===user.id);
+    const activeAssessments=DB.assessments.filter(a=>a.teacher===user.id);
+    const maxStudents=user.permissions?.maxStudents||30;
+    const maxAssessments=user.permissions?.maxAssessments||50;
+    return `
+    <div class="flex justify-between items-center mb-16">
+        <div><h2 style="font-size:22px;font-weight:800;">Welcome, ${getDisplayName(user)}! 👋</h2><p class="text-sm text-muted mt-4">${user.subject||'Teacher'} · ${user.grades||'All Grades'} · ${user.school}</p></div>
+        <div class="flex gap-8">${user.permissions?.assessmentBuilder?`<button class="btn btn-primary" onclick="navigate('teacherBuilder')">+ New Assessment</button>`:''}</div>
+    </div>
+    ${!user.permissions?.assessmentBuilder&&!user.permissions?.aiGrading?`<div style="background:var(--warning-light);border:1px solid #FDE68A;border-radius:var(--radius);padding:14px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px;font-size:13px;color:#92400e;"><span style="font-size:20px;">⚠️</span><div><strong>Limited Access:</strong> Some features are disabled. Contact your administrator to request additional permissions.</div></div>`:''}
+    <div class="stats-grid">
+        <div class="stat-card" onclick="navigate('teacherStudents')"><div class="flex justify-between items-center"><div class="stat-icon green">🎒</div><span class="stat-change up">${maxStudents-myStudents.length} slots left</span></div><div class="stat-value">${myStudents.length}</div><div class="stat-label">My Students (max ${maxStudents})</div></div>
+        <div class="stat-card"><div class="flex justify-between items-center"><div class="stat-icon blue">📝</div><span class="stat-change up">${maxAssessments-activeAssessments.length} left</span></div><div class="stat-value">${activeAssessments.length}</div><div class="stat-label">Assessments (max ${maxAssessments})</div></div>
+        <div class="stat-card"><div class="flex justify-between items-center"><div class="stat-icon orange">📊</div><span class="stat-change up">Class avg</span></div><div class="stat-value">${myStudents.length>0?Math.round(myStudents.reduce((s,st)=>s+(st.scores?.avg||0),0)/myStudents.length):0}%</div><div class="stat-label">Class Average</div></div>
+        <div class="stat-card"><div class="flex justify-between items-center"><div class="stat-icon red">⚠️</div></div><div class="stat-value">${myStudents.filter(s=>(s.scores?.avg||0)<65).length}</div><div class="stat-label">Students Needing Support</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+        <div class="card"><div class="card-header"><h3>🎒 My Students (${myStudents.length})</h3><button class="btn btn-secondary btn-sm" onclick="navigate('teacherStudents')">View All</button></div><div class="card-body" style="padding:0;">
+            ${myStudents.slice(0,5).map(s=>{const color=s.scores?.avg>=80?'var(--success)':s.scores?.avg>=65?'var(--warning)':'var(--danger)';return `<div class="flex items-center gap-10" style="padding:10px 16px;border-bottom:1px solid var(--neutral-100);"><div style="width:30px;height:30px;font-size:11px;border-radius:50%;background:var(--student-gradient);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;flex-shrink:0;">${s.avatar}</div><div style="flex:1;"><div class="text-sm font-600">${getDisplayName(s)}</div><div class="text-xs text-muted">${s.grade||'—'} · Last: ${s.scores?.lastTest||'No tests'}</div></div><div style="font-weight:700;font-size:14px;color:${color};">${s.scores?.avg||'—'}%</div><span class="badge badge-${s.status}" style="font-size:10px;">${s.status}</span></div>`;}).join('')}
+            ${myStudents.length===0?'<div class="empty-state" style="padding:32px;"><div class="empty-icon">🎒</div><div class="empty-title">No students yet</div><div class="empty-desc text-xs">Contact admin to link students to your account</div></div>':''}
+        </div></div>
+        <div class="card"><div class="card-header"><h3>🔐 My Access Permissions</h3></div><div class="card-body"><div style="display:flex;flex-direction:column;gap:8px;">
+            ${[['Assessment Builder',user.permissions?.assessmentBuilder,'Create AI-powered assessments'],['Item Bank',user.permissions?.itemBank,'Browse and manage items'],['AI Auto-Grading',user.permissions?.aiGrading,'Automated response scoring'],['Reports & Analytics',user.permissions?.reports,'View class performance data'],['Moderation Center',user.permissions?.moderation,'ETS-CTB quality review']].map(([name,enabled,desc])=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:8px;background:${enabled?'var(--success-light)':'var(--neutral-100)'};border:1px solid ${enabled?'#6EE7B7':'var(--neutral-200)'};">
+                <div><div class="text-sm font-600" style="color:${enabled?'var(--success)':'var(--neutral-500)'};">${name}</div><div class="text-xs" style="color:${enabled?'#065f46':'var(--neutral-400)'};">${desc}</div></div>
+                <span style="font-size:18px;">${enabled?'✅':'🔒'}</span>
+            </div>`).join('')}
+            <div class="mt-12 text-xs text-muted text-center">Need more access? Contact your platform administrator.</div>
+        </div></div></div>
+    </div>
+    <div class="card"><div class="card-header"><h3>📝 My Assessments</h3>${user.permissions?.assessmentBuilder?`<button class="btn btn-primary btn-sm" onclick="navigate('teacherBuilder')">+ Create New</button>`:''}</div>
+    <div class="table-wrapper"><table class="data-table"><thead><tr><th>Assessment</th><th>Subject</th><th>Grade</th><th>Items</th><th>Students</th><th>Avg Score</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+        ${activeAssessments.map(a=>`<tr><td><strong>${a.title}</strong></td><td class="text-sm">${a.subject}</td><td class="text-sm">${a.grade}</td><td class="text-sm">${a.items}</td><td class="text-sm">${a.students}</td><td><span style="font-weight:700;color:${a.avgScore>=80?'var(--success)':a.avgScore>=65?'var(--warning)':'var(--danger)'};">${a.avgScore}%</span></td><td><span class="badge badge-active">${a.status}</span></td><td><div class="flex gap-4"><button class="icon-btn" title="View Results">📊</button><button class="icon-btn" title="Edit">✏️</button><button class="icon-btn danger" title="Delete">🗑️</button></div></td></tr>`).join('')}
+        ${activeAssessments.length===0?'<tr><td colspan="8" class="text-center text-muted" style="padding:24px;">No assessments created yet.</td></tr>':''}
+    </tbody></table></div></div>`;
+}
+
+// ============================================================
+//              TEACHER — STUDENTS PAGE
+// ============================================================
+function renderTeacherStudents() {
+    return `<div class="flex justify-between items-center mb-16"><div><h2 style="font-size:22px;font-weight:800;">My Students</h2><p class="text-sm text-muted mt-4">Students linked to your account by the administrator</p></div></div><div class="card" id="teacherStudentsContent"></div>`;
+}
+function renderTeacherStudentsPage() {
+    const user=DB.currentUser;
+    const myStudents=DB.accounts.filter(a=>a.role==='student'&&a.teacherId===user.id);
+    const container=document.getElementById('teacherStudentsContent');
+    if(!container)return;
+    if(myStudents.length===0){container.innerHTML='<div class="empty-state"><div class="empty-icon">🎒</div><div class="empty-title">No students linked yet</div><div class="empty-desc">Your administrator will link students to your account. Contact them to get started.</div></div>';return;}
+    container.innerHTML=`<div class="table-wrapper"><table class="data-table"><thead><tr><th>Student</th><th>Grade</th><th>Avg Score</th><th>Last Assessment</th><th>Last Score</th><th>Status</th><th>Last Login</th><th>Actions</th></tr></thead><tbody>${myStudents.map(s=>{const color=s.scores?.avg>=80?'var(--success)':s.scores?.avg>=65?'var(--warning)':'var(--danger)';return `<tr><td><div class="flex items-center gap-8"><div style="width:30px;height:30px;font-size:11px;border-radius:50%;background:var(--student-gradient);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;">${s.avatar}</div><div><div class="font-600">${getDisplayName(s)}</div><div class="text-xs text-muted">${s.email}</div></div></div></td><td class="text-sm">${s.grade}</td><td><span style="font-weight:700;color:${color};font-size:15px;">${s.scores?.avg||'—'}%</span></td><td class="text-sm text-muted">${s.scores?.lastTest||'No tests yet'}</td><td><span style="font-weight:600;color:${color};">${s.scores?.lastScore?s.scores.lastScore+'%':'—'}</span></td><td><span class="badge badge-${s.status}">${s.status}</span></td><td class="text-sm text-muted">${s.lastLogin}</td><td><div class="flex gap-4"><button class="icon-btn" onclick="viewAccount('${s.id}')" title="View Full Report">📊</button><button class="icon-btn" onclick="showToast('Feedback sent','success')" title="Send Feedback">💬</button><button class="icon-btn" onclick="showToast('Email sent','success')" title="Email Parent">📧</button></div></td></tr>`;}).join('')}</tbody></table></div>`;
+}
+
+function renderTeacherAssessments() { return renderTeacherDashboard(); }
+
+function renderTeacherBuilder() {
+    const user=DB.currentUser;
+    if(!user.permissions?.assessmentBuilder)return`<div class="empty-state"><div class="empty-icon">🔒</div><div class="empty-title">Access Restricted</div><div class="empty-desc">Assessment Builder is not enabled for your account.<br>Contact your administrator to request access.</div></div>`;
+    return `<div class="mb-16"><h2 style="font-size:22px;font-weight:800;">Assessment Builder</h2><p class="text-sm text-muted mt-4">Create AI-powered assessments aligned to your curriculum standards</p></div>
+    <div class="card" style="max-width:700px;"><div style="background:var(--teacher-gradient);padding:20px 24px;color:white;"><h3 style="font-size:18px;font-weight:800;">🚀 Quick Assessment Generator</h3><p style="opacity:0.8;font-size:13px;margin-top:4px;">Fill in the details below and Mr. Torky AI will generate your complete assessment.</p></div>
+    <div class="card-body">
+        <div class="form-row"><div class="form-group"><label class="form-label">Grade Level *</label><select class="form-input"><option>Grade 7</option><option>Grade 8</option></select></div><div class="form-group"><label class="form-label">Subject *</label><select class="form-input"><option>${user.subject||'English Language Arts'}</option></select></div></div>
+        <div class="form-group"><label class="form-label">Unit / Topic *</label><input type="text" class="form-input" placeholder="e.g., Unit 4 — Narrative Writing"></div>
+        <div class="form-group"><label class="form-label">Curriculum Standard</label><input type="text" class="form-input" placeholder="e.g., CCSS.ELA-LITERACY.W.7.3"></div>
+        <div class="form-row"><div class="form-group"><label class="form-label">Assessment Type</label><select class="form-input"><option>Unit Test</option><option>Quiz</option><option>Diagnostic</option><option>Final Exam</option></select></div><div class="form-group"><label class="form-label">Number of Items</label><input type="number" class="form-input" placeholder="25" min="5" max="60"></div></div>
+        <div class="form-row"><div class="form-group"><label class="form-label">Difficulty Preset</label><select class="form-input"><option>Balanced (30/50/20)</option><option>Supportive (50/35/15)</option><option>Challenging (15/40/45)</option></select></div><div class="form-group"><label class="form-label">Cognitive Level</label><select class="form-input"><option>Standard Distribution</option><option>Higher Order Thinking</option><option>Diagnostic</option></select></div></div>
+        <div class="form-group"><label class="form-label">Assign to Students</label><select class="form-input" multiple style="height:100px;">${DB.accounts.filter(a=>a.role==='student'&&a.teacherId===user.id).map(s=>`<option value="${s.id}">${getDisplayName(s)} (${s.grade})</option>`).join('')}</select><div class="form-hint">Hold Ctrl/Cmd to select multiple students</div></div>
+        <button class="btn btn-primary btn-lg w-full mt-12" onclick="showToast('Generating assessment with AI...','info')">🤖 Generate Assessment with AI</button>
+    </div></div>`;
+}
+
+function renderTeacherItemBank() {
+    const user=DB.currentUser;
+    if(!user.permissions?.itemBank)return`<div class="empty-state"><div class="empty-icon">🔒</div><div class="empty-title">Access Restricted</div><div class="empty-desc">Item Bank is not enabled for your account. Contact your administrator.</div></div>`;
+    return `<div class="flex justify-between items-center mb-16"><div><h2 style="font-size:22px;font-weight:800;">Item Bank</h2><p class="text-sm text-muted mt-4">247 items available</p></div><button class="btn btn-primary">+ Add Item</button></div>
+    <div class="card"><div class="empty-state" style="padding:60px;"><div class="empty-icon">📦</div><div class="empty-title">Item Bank</div><div class="empty-desc">Browse, search, and manage your assessment items here.</div><button class="btn btn-primary mt-12" onclick="showToast('Loading item bank...','info')">Browse Items</button></div></div>`;
+}
+
+function renderTeacherReports() {
+    const user=DB.currentUser;
+    if(!user.permissions?.reports)return`<div class="empty-state"><div class="empty-icon">🔒</div><div class="empty-title">Access Restricted</div><div class="empty-desc">Reports & Analytics is not enabled for your account.</div></div>`;
+    const myStudents=DB.accounts.filter(a=>a.role==='student'&&a.teacherId===user.id);
+    return `<div class="mb-16"><h2 style="font-size:22px;font-weight:800;">Reports & Analytics</h2><p class="text-sm text-muted mt-4">Class performance data and insights</p></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px;"><div class="stat-card"><div class="stat-icon blue">👥</div><div class="stat-value">${myStudents.length}</div><div class="stat-label">Total Students</div></div><div class="stat-card"><div class="stat-icon green">📊</div><div class="stat-value">${myStudents.length>0?Math.round(myStudents.reduce((s,st)=>s+(st.scores?.avg||0),0)/myStudents.length):0}%</div><div class="stat-label">Class Average</div></div><div class="stat-card"><div class="stat-icon red">⚠️</div><div class="stat-value">${myStudents.filter(s=>(s.scores?.avg||0)<65).length}</div><div class="stat-label">Needs Support</div></div></div>
+    <div class="card"><div class="card-header"><h3>📊 Student Performance Overview</h3></div><div class="card-body">${myStudents.map(s=>{const color=s.scores?.avg>=80?'#10b981,#059669':s.scores?.avg>=65?'#f59e0b,#d97706':'#ef4444,#dc2626';return `<div class="chart-bar"><div class="chart-label">${getDisplayName(s)}</div><div class="chart-bar-bg"><div class="chart-bar-fill" style="width:${s.scores?.avg||0}%;background:linear-gradient(90deg,${color});">${s.scores?.avg||0}%</div></div><div class="chart-pct"><span class="badge badge-${s.status}" style="font-size:9px;">${s.status}</span></div></div>`;}).join('')}${myStudents.length===0?'<div class="text-center text-muted text-sm" style="padding:20px;">No student data available.</div>':''}</div></div>`;
+}
+
+function renderTeacherFeedbackPage() {
+    return `<div class="mb-16"><h2 style="font-size:22px;font-weight:800;">Student Feedback</h2><p class="text-sm text-muted mt-4">AI-generated feedback for your students</p></div>
+    <div class="empty-state card" style="padding:60px;"><div class="empty-icon">💬</div><div class="empty-title">Student Feedback Center</div><div class="empty-desc">View and manage AI-generated feedback for all your students across all assessments.</div><button class="btn btn-primary mt-12" onclick="showToast('Loading feedback...','info')">View Feedback</button></div>`;
+}
+
+// ============================================================
+//              STUDENT DASHBOARD
+// ============================================================
+function renderStudentDashboard() {
+    const user=DB.currentUser;
+    const teacher=DB.accounts.find(a=>a.id===user.teacherId);
+    const myAssessments=DB.assessments.filter(a=>a.teacher===user.teacherId);
+    return `
+    <div class="flex justify-between items-center mb-16"><div><h2 style="font-size:22px;font-weight:800;">Hello, ${getDisplayName(user)}! 🎓</h2><p class="text-sm text-muted mt-4">${user.grade||'Student'} · ${user.school}</p></div></div>
+    ${teacher?`<div style="background:var(--primary-light);border:1px solid #BFDBFE;border-radius:var(--radius);padding:14px 16px;margin-bottom:16px;display:flex;align-items:center;gap:14px;"><div style="width:44px;height:44px;font-size:16px;border-radius:50%;background:var(--teacher-gradient);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;flex-shrink:0;">${teacher.avatar}</div><div><div class="font-bold" style="color:var(--primary-dark);">My Teacher: ${getDisplayName(teacher)}</div><div class="text-sm" style="color:var(--primary);">${teacher.subject||'Teacher'} · ${teacher.school}</div></div></div>`:`<div style="background:var(--warning-light);border:1px solid #FDE68A;border-radius:var(--radius);padding:14px 16px;margin-bottom:16px;font-size:13px;color:#92400e;">⚠️ You are not linked to a teacher account yet. Please contact your administrator.</div>`}
+    <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);">
+        <div class="stat-card"><div class="stat-icon green">📊</div><div class="stat-value">${user.scores?.avg||'—'}%</div><div class="stat-label">My Average Score</div></div>
+        <div class="stat-card"><div class="stat-icon blue">📝</div><div class="stat-value">${myAssessments.length}</div><div class="stat-label">Available Assessments</div></div>
+        <div class="stat-card"><div class="stat-icon purple">🏆</div><div class="stat-value">${user.scores?.avg>=80?'A':user.scores?.avg>=65?'B':user.scores?.avg>=50?'C':'D'}</div><div class="stat-label">Current Grade</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="card"><div class="card-header"><h3>📝 My Assessments</h3><button class="btn btn-secondary btn-sm" onclick="navigate('studentTests')">View All</button></div><div class="card-body" style="padding:0;">
+            ${myAssessments.length>0?myAssessments.map(a=>`<div style="padding:12px 16px;border-bottom:1px solid var(--neutral-100);"><div class="flex justify-between items-center"><div><div class="text-sm font-600">${a.title}</div><div class="text-xs text-muted">${a.subject} · ${a.items} items</div></div><button class="btn btn-primary btn-sm" onclick="showToast('Opening ${a.title}...','info')">Start →</button></div></div>`).join(''):'<div class="empty-state" style="padding:32px;"><div class="empty-icon">📝</div><div class="empty-title">No assessments yet</div></div>'}
+        </div></div>
+        <div class="card"><div class="card-header"><h3>💬 Recent Feedback</h3><button class="btn btn-secondary btn-sm" onclick="navigate('studentFeedback')">View All</button></div><div class="card-body">
+            ${user.scores?.lastTest?`<div style="background:var(--success-light);border:1px solid #6EE7B7;border-radius:8px;padding:14px;margin-bottom:10px;"><div class="font-bold text-sm" style="color:var(--success);">✅ ${user.scores.lastTest}</div><div class="text-sm mt-4" style="color:#065f46;">Score: ${user.scores.lastScore}% · Great work! Review feedback for improvement tips.</div><button class="btn btn-secondary btn-sm mt-8" onclick="navigate('studentFeedback')">View Full Feedback →</button></div>`:'<div class="text-sm text-muted">No feedback yet. Complete an assessment to receive feedback.</div>'}
+        </div></div>
+    </div>`;
+}
+
+function renderStudentTests2() { return `<div class="mb-16"><h2 style="font-size:22px;font-weight:800;">My Assessments</h2></div><div class="card" id="studentTestsContent"></div>`; }
+function renderStudentTests() {
+    const user=DB.currentUser;
+    const myAssessments=DB.assessments.filter(a=>a.teacher===user.teacherId);
+    const container=document.getElementById('studentTestsContent');
+    if(!container)return;
+    container.innerHTML=`<div class="table-wrapper"><table class="data-table"><thead><tr><th>Assessment</th><th>Subject</th><th>Grade</th><th>Items</th><th>Status</th><th>Action</th></tr></thead><tbody>${myAssessments.map(a=>`<tr><td><strong>${a.title}</strong></td><td class="text-sm">${a.subject}</td><td class="text-sm">${a.grade}</td><td class="text-sm">${a.items} questions</td><td><span class="badge badge-active">Available</span></td><td><button class="btn btn-primary btn-sm" onclick="showToast('Opening assessment...','info')">▶ Start</button></td></tr>`).join('')}${myAssessments.length===0?'<tr><td colspan="6" class="text-center text-muted" style="padding:32px;">No assessments assigned yet.</td></tr>':''}</tbody></table></div>`;
+}
+
+function renderStudentFeedback() {
+    const user=DB.currentUser;
+    return `<div class="mb-16"><h2 style="font-size:22px;font-weight:800;">My Feedback</h2><p class="text-sm text-muted mt-4">AI-generated personalized feedback on your assessments</p></div>
+    ${user.scores?.lastTest?`<div style="background:linear-gradient(135deg,var(--primary),var(--secondary));border-radius:var(--radius-lg);padding:28px;color:white;text-align:center;margin-bottom:20px;"><div style="font-size:48px;font-weight:900;line-height:1;">${user.scores.lastScore}%</div><div style="font-size:20px;font-weight:700;margin-top:8px;">${user.scores.lastTest}</div><div style="opacity:0.8;font-size:13px;margin-top:4px;">Your most recent assessment score</div></div>
+    <div style="background:var(--success-light);border:1.5px solid #6EE7B7;border-radius:var(--radius);padding:18px;margin-bottom:12px;"><div class="font-bold mb-8" style="color:var(--success);">✅ Immediate Feedback</div><div class="text-sm" style="color:#065f46;">Great effort, ${getDisplayName(user)}! You demonstrated solid understanding of the core concepts. Focus on the areas below to push your score even higher!</div></div>
+    <div style="background:var(--primary-light);border:1.5px solid #BFDBFE;border-radius:var(--radius);padding:18px;margin-bottom:12px;"><div class="font-bold mb-8" style="color:var(--primary);">💡 Explanatory Feedback</div><div class="text-sm" style="color:var(--primary-dark);">Review the items you missed. Pay attention to signal words in text structure questions. Use the RACE strategy for short answer responses.</div></div>
+    <div style="background:var(--warning-light);border:1.5px solid #FDE68A;border-radius:var(--radius);padding:18px;"><div class="font-bold mb-8" style="color:var(--warning);">🎯 Next Steps</div><div class="text-sm" style="color:#92400e;">1. Complete Practice Set B for evidence explanation<br>2. Review text structure signal words<br>3. Schedule a conference with ${DB.accounts.find(a=>a.id===user.teacherId)?getDisplayName(DB.accounts.find(a=>a.id===user.teacherId)):'your teacher'} if needed</div></div>`
+    :`<div class="empty-state card" style="padding:60px;"><div class="empty-icon">💬</div><div class="empty-title">No Feedback Yet</div><div class="empty-desc">Complete an assessment to receive personalized AI feedback.</div></div>`}`;
+}
+
+function renderStudentProgress2() { return `<div class="mb-16"><h2 style="font-size:22px;font-weight:800;">My Progress</h2></div><div class="card" id="studentProgressContent"></div>`; }
+function renderStudentProgress() {
+    const user=DB.currentUser;
+    const container=document.getElementById('studentProgressContent');
+    if(!container)return;
+    container.innerHTML=`<div class="card-body"><div class="text-sm font-bold mb-12">Overall Performance</div><div class="chart-bar"><div class="chart-label">Overall Avg</div><div class="chart-bar-bg"><div class="chart-bar-fill" style="width:${user.scores?.avg||0}%;background:linear-gradient(90deg,var(--primary),var(--secondary));">${user.scores?.avg||0}%</div></div></div><div class="divider"></div><div class="text-sm font-bold mb-12">My Assessments</div><div class="chart-bar"><div class="chart-label">${user.scores?.lastTest||'Last Test'}</div><div class="chart-bar-bg"><div class="chart-bar-fill" style="width:${user.scores?.lastScore||0}%;background:linear-gradient(90deg,#10b981,#059669);">${user.scores?.lastScore||0}%</div></div></div><div class="mt-16 text-sm text-muted text-center">Complete more assessments to see your progress over time.</div></div>`;
+}
+
+function renderStudentProfile() {
+    const user=DB.currentUser;
+    const teacher=DB.accounts.find(a=>a.id===user.teacherId);
+    return `<div class="mb-16"><h2 style="font-size:22px;font-weight:800;">My Profile</h2></div>
+    <div style="max-width:600px;"><div class="card"><div style="background:var(--student-gradient);padding:28px;text-align:center;color:white;"><div style="width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;margin:0 auto 12px;">${user.avatar}</div><div style="font-size:20px;font-weight:800;">${getDisplayName(user)}</div><div style="opacity:0.8;font-size:13px;margin-top:4px;">${user.grade} · ${user.school}</div></div>
+    <div class="card-body">
+        <div class="form-row"><div class="form-group"><label class="form-label">First Name</label><input type="text" class="form-input" value="${user.firstName}"></div><div class="form-group"><label class="form-label">Last Name</label><input type="text" class="form-input" value="${user.lastName}"></div></div>
+        <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-input" value="${user.email}" readonly style="background:var(--neutral-50);"></div>
+        <div class="form-group"><label class="form-label">School</label><input type="text" class="form-input" value="${user.school}" readonly style="background:var(--neutral-50);"></div>
+        <div class="form-group"><label class="form-label">Grade</label><input type="text" class="form-input" value="${user.grade}" readonly style="background:var(--neutral-50);"></div>
+        <div class="form-group"><label class="form-label">My Teacher</label><div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--primary-light);border-radius:8px;border:1px solid #BFDBFE;">${teacher?`<div style="width:28px;height:28px;font-size:11px;border-radius:50%;background:var(--teacher-gradient);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;">${teacher.avatar}</div><div><div class="font-600 text-sm" style="color:var(--primary-dark);">${getDisplayName(teacher)}</div><div class="text-xs" style="color:var(--primary);">${teacher.subject}</div></div>`:'<span class="text-sm text-muted">No teacher assigned</span>'}</div></div>
+        <div class="divider"></div>
+        <div class="form-group"><label class="form-label">New Password</label><input type="password" class="form-input" placeholder="Leave blank to keep current password"></div>
+        <button class="btn btn-primary w-full" onclick="showToast('Profile updated!','success')">💾 Save Changes</button>
+    </div></div></div>`;
+}
+
+// ============================================================
+//              ACCOUNT ACTIONS
+// ============================================================
+function openAddUser(defaultRole) {
+    document.getElementById('userModalTitle').textContent='Add New Account';
+    document.getElementById('uFirstName').value='';
+    document.getElementById('uLastName').value='';
+    document.getElementById('uEmail').value='';
+    document.getElementById('uRole').value=defaultRole||'teacher';
+    document.getElementById('uStatus').value='active';
+    document.getElementById('uPassword').value='Torky@2025';
+    onRoleChange();
+    populateTeacherDropdown();
+    showModal('userModal');
+}
+
+function onRoleChange() {
+    const role=document.getElementById('uRole').value;
+    document.getElementById('teacherFields').style.display=(role==='teacher')?'grid':'none';
+    document.getElementById('studentTeacherField').style.display=(role==='student')?'block':'none';
+}
+
+function populateTeacherDropdown() {
+    const sel=document.getElementById('uAssignTeacher');
+    if(!sel)return;
+    sel.innerHTML='<option value="">-- Select Teacher --</option>'+
+        DB.accounts.filter(a=>a.role==='teacher').map(t=>`<option value="${t.id}">${getDisplayName(t)} (${t.subject})</option>`).join('');
+}
+
+function saveUser() {
+    const first=document.getElementById('uFirstName').value.trim();
+    const last=document.getElementById('uLastName').value.trim();
+    const email=document.getElementById('uEmail').value.trim();
+    const role=document.getElementById('uRole').value;
+    const school=document.getElementById('uSchool').value;
+    const status=document.getElementById('uStatus').value;
+    const password=document.getElementById('uPassword').value;
+    if(!first||!last||!email||!password){showToast('Please fill all required fields','error');return;}
+    const initials=(first[0]+last[0]).toUpperCase();
+    const newId=role[0].toUpperCase()+String(Date.now()).slice(-3);
+    const newUser={id:newId,role,firstName:first,lastName:last,email,password,school,status,avatar:initials,displayName:'',createdAt:new Date().toISOString().split('T')[0],lastLogin:'Never'};
+    if(role==='teacher'){newUser.subject=document.getElementById('uSubject').value;newUser.grades=document.getElementById('uGrades').value;newUser.studentIds=[];newUser.permissions={assessmentBuilder:true,itemBank:true,aiGrading:false,reports:true,moderation:false,maxStudents:30,maxAssessments:50};}
+    if(role==='student'){const teacherId=document.getElementById('uAssignTeacher').value;newUser.teacherId=teacherId;newUser.grade=document.getElementById('uGrades').value||'Grade 7';newUser.scores={avg:0,lastTest:'',lastScore:0};if(teacherId){const teacher=DB.accounts.find(a=>a.id===teacherId);if(teacher&&teacher.studentIds)teacher.studentIds.push(newId);}}
+    DB.accounts.push(newUser);
+    DB.activityLog.unshift({type:'success',text:`New ${role} account created: ${first} ${last}`,time:'Just now'});
+    closeModal('userModal');
+    showToast(`✅ ${role.charAt(0).toUpperCase()+role.slice(1)} account created for ${first} ${last}`,'success');
+    navigate(DB.currentSection||'adminDashboard');
+}
+
+function editAccount(id) {
+    const user=DB.accounts.find(a=>a.id===id);
+    if(!user)return;
+    document.getElementById('userModalTitle').textContent='Edit Account: '+getDisplayName(user);
+    document.getElementById('uFirstName').value=user.firstName;
+    document.getElementById('uLastName').value=user.lastName;
+    document.getElementById('uEmail').value=user.email;
+    document.getElementById('uRole').value=user.role;
+    document.getElementById('uSchool').value=user.school;
+    document.getElementById('uStatus').value=user.status;
+    document.getElementById('uPassword').value=user.password;
+    onRoleChange();
+    if(user.role==='teacher'){document.getElementById('uSubject').value=user.subject||'';document.getElementById('uGrades').value=user.grades||'';}
+    populateTeacherDropdown();
+    if(user.role==='student'){document.getElementById('uAssignTeacher').value=user.teacherId||'';}
+    showModal('userModal');
+}
+
+function viewAccount(id) {
+    const user=DB.accounts.find(a=>a.id===id);
+    if(!user)return;
+    document.getElementById('viewAccountTitle').textContent=getDisplayName(user)+' — Account Details';
+    const teacher=user.role==='student'?DB.accounts.find(a=>a.id===user.teacherId):null;
+    const linkedStudents=user.role==='teacher'?DB.accounts.filter(a=>a.role==='student'&&a.teacherId===user.id):[];
+    document.getElementById('viewAccountBody').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div>
+            <div style="text-align:center;padding:20px;background:${user.role==='admin'?'var(--admin-gradient)':user.role==='teacher'?'var(--teacher-gradient)':'var(--student-gradient)'};border-radius:12px;color:white;margin-bottom:14px;">
+                <div style="width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;margin:0 auto 10px;">${user.avatar}</div>
+                <div style="font-size:18px;font-weight:800;">${getDisplayName(user)}</div>
+                ${user.displayName&&user.displayName!==''?`<div style="font-size:12px;opacity:0.7;margin-top:2px;">(${user.firstName} ${user.lastName})</div>`:''}
+                <span class="badge" style="background:rgba(255,255,255,0.2);color:white;margin-top:4px;">${user.role}</span>
+            </div>
+            ${[['Email',user.email],['School',user.school],['Status',user.status],['Account ID',user.id],['Created',user.createdAt],['Last Login',user.lastLogin],user.role==='teacher'?['Subject',user.subject||'—']:null,user.role==='teacher'?['Grades',user.grades||'—']:null,user.role==='student'?['Grade',user.grade||'—']:null,user.role==='student'?['Average Score',(user.scores?.avg||'—')+'%']:null].filter(Boolean).map(([k,v])=>`<div class="flex justify-between" style="padding:6px 0;border-bottom:1px solid var(--neutral-100);font-size:13px;"><span class="text-muted">${k}</span><strong>${v}</strong></div>`).join('')}
+        </div>
+        <div>
+            ${user.role==='teacher'&&user.permissions?`<div class="font-bold mb-8 text-sm">Module Permissions</div>${[['Assessment Builder',user.permissions.assessmentBuilder],['Item Bank',user.permissions.itemBank],['AI Grading',user.permissions.aiGrading],['Reports',user.permissions.reports],['Moderation',user.permissions.moderation]].map(([k,v])=>`<div style="display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:6px;background:${v?'var(--success-light)':'var(--neutral-100)'};font-size:12px;font-weight:600;color:${v?'var(--success)':'var(--neutral-500)'};margin-bottom:5px;">${v?'✅':'⬜'} ${k}</div>`).join('')}<div class="divider"></div><div class="font-bold mb-8 text-sm">Linked Students (${linkedStudents.length})</div><div style="max-height:150px;overflow-y:auto;">${linkedStudents.map(s=>`<div style="display:flex;align-items:center;gap:8px;padding:6px;border:1px solid var(--neutral-200);border-radius:6px;margin-bottom:4px;font-size:12px;"><div style="width:22px;height:22px;font-size:9px;border-radius:50%;background:var(--student-gradient);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;">${s.avatar}</div>${getDisplayName(s)}</div>`).join('')}${linkedStudents.length===0?'<div class="text-xs text-muted">No students linked</div>':''}</div>`:''}
+            ${user.role==='student'&&teacher?`<div class="font-bold mb-8 text-sm">My Teacher</div><div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--primary-light);border-radius:8px;"><div style="width:34px;height:34px;font-size:12px;border-radius:50%;background:var(--teacher-gradient);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;">${teacher.avatar}</div><div><div class="font-600 text-sm">${getDisplayName(teacher)}</div><div class="text-xs text-muted">${teacher.subject}</div></div></div>`:''}
+        </div>
+    </div>`;
+    showModal('viewAccountModal');
+}
+
+function deleteAccount(id) {
+    const user=DB.accounts.find(a=>a.id===id);
+    if(!user)return;
+    if(!confirm(`Are you sure you want to permanently delete ${getDisplayName(user)}'s account? This cannot be undone.`))return;
+    DB.accounts=DB.accounts.filter(a=>a.id!==id);
+    DB.activityLog.unshift({type:'danger',text:`Account deleted: ${getDisplayName(user)} (${user.role})`,time:'Just now'});
+    showToast('Account deleted successfully','success');
+    navigate(DB.currentSection||'adminDashboard');
+}
+
+function toggleStatus(id) {
+    const user=DB.accounts.find(a=>a.id===id);
+    if(!user)return;
+    const newStatus=user.status==='active'?'suspended':'active';
+    user.status=newStatus;
+    DB.activityLog.unshift({type:newStatus==='active'?'success':'warning',text:`Account ${newStatus}: ${getDisplayName(user)}`,time:'Just now'});
+    showToast(`Account ${newStatus}`,newStatus==='active'?'success':'warning');
+    navigate(DB.currentSection||'adminDashboard');
+}
+
+function approveAccount(id) {
+    const user=DB.accounts.find(a=>a.id===id);
+    if(!user)return;
+    user.status='active';
+    DB.activityLog.unshift({type:'success',text:`Account approved: ${getDisplayName(user)}`,time:'Just now'});
+    showToast(`✅ ${getDisplayName(user)} approved and activated`,'success');
+    renderPendingTable();
+}
+
+function rejectAccount(id) {
+    const user=DB.accounts.find(a=>a.id===id);
+    if(!user)return;
+    if(!confirm(`Reject and delete account for ${getDisplayName(user)}?`))return;
+    DB.accounts=DB.accounts.filter(a=>a.id!==id);
+    showToast('Account rejected and removed','error');
+    renderPendingTable();
+}
+
+function sendResetEmail(id) {
+    const user=DB.accounts.find(a=>a.id===id);
+    showToast(`Password reset email sent to ${user?.email}`,'success');
+}
+
+function reassignStudent(id) {
+    const user=DB.accounts.find(a=>a.id===id);
+    if(!user)return;
+    const teachers=DB.accounts.filter(a=>a.role==='teacher');
+    const sel=prompt('Enter teacher ID to reassign '+getDisplayName(user)+':\n'+teachers.map(t=>t.id+': '+getDisplayName(t)).join('\n'));
+    if(sel&&teachers.find(t=>t.id===sel)){user.teacherId=sel;showToast(`${getDisplayName(user)} reassigned to ${getDisplayName(DB.accounts.find(a=>a.id===sel))}`,'success');navigate(DB.currentSection||'adminStudents');}
+}
+
+function generatePassword() {
+    const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#';
+    document.getElementById('uPassword').value=Array.from({length:10},()=>chars[Math.floor(Math.random()*chars.length)]).join('');
+}
+
+function selectAllAccounts(cb) {
+    document.querySelectorAll('.account-cb').forEach(c=>c.checked=cb.checked);
+}
+
+// ============================================================
+//              PERMISSIONS MODAL
+// ============================================================
+function openPermissions(id) {
+    const user=DB.accounts.find(a=>a.id===id);
+    if(!user||user.role!=='teacher'){showToast('Permissions only available for teachers','warning');return;}
+    document.getElementById('permModalTitle').textContent='Permissions: '+getDisplayName(user);
+    document.getElementById('permUserInfo').innerHTML=`<div class="flex items-center gap-10"><div style="width:34px;height:34px;font-size:12px;border-radius:50%;background:var(--teacher-gradient);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;">${user.avatar}</div><div><div class="font-600">${getDisplayName(user)}</div><div class="text-xs text-muted">${user.email} · ${user.school}</div></div><span class="badge badge-${user.status}" style="margin-left:auto;">${user.status}</span></div>`;
+    const p=user.permissions||{};
+    window.editingPermUser=user;
+    document.getElementById('modulePermGrid').innerHTML=[{key:'assessmentBuilder',label:'Assessment Builder',desc:'Create AI-powered assessments'},{key:'itemBank',label:'Item Bank',desc:'Browse and manage items'},{key:'aiGrading',label:'AI Auto-Grading',desc:'Automated response scoring'},{key:'reports',label:'Reports & Analytics',desc:'View class performance'},{key:'moderation',label:'Moderation Center',desc:'ETS-CTB quality review'}].map(m=>`<div class="permission-item ${p[m.key]?'enabled':''}" id="perm-${m.key}" onclick="togglePermItem('${m.key}',this)"><div><div class="permission-label">${m.label}</div><div class="text-xs text-muted">${m.desc}</div></div><label class="toggle" onclick="event.stopPropagation()"><input type="checkbox" id="ptoggle-${m.key}" ${p[m.key]?'checked':''} onchange="togglePermItem('${m.key}',document.getElementById('perm-${m.key}'))"><span class="toggle-slider"></span></label></div>`).join('');
+    document.getElementById('assessPermGrid').innerHTML=[{key:'canExport',label:'Export Assessments',desc:'PDF, DOCX, CSV export'},{key:'canImport',label:'Import Items',desc:'Upload items via CSV/QTI'},{key:'canPublish',label:'Publish to Students',desc:'Release assessments to students'},{key:'canDuplicate',label:'Duplicate Assessments',desc:'Clone existing assessments'}].map(m=>`<div class="permission-item ${p[m.key]?'enabled':''}" id="perm-${m.key}" onclick="togglePermItem('${m.key}',this)"><div><div class="permission-label">${m.label}</div><div class="text-xs text-muted">${m.desc}</div></div><label class="toggle" onclick="event.stopPropagation()"><input type="checkbox" id="ptoggle-${m.key}" ${p[m.key]?'checked':''} onchange="togglePermItem('${m.key}',document.getElementById('perm-${m.key}'))"><span class="toggle-slider"></span></label></div>`).join('');
+    document.getElementById('dataPermGrid').innerHTML=[{key:'viewStudentData',label:'View Student Data',desc:'Access individual student records'},{key:'exportReports',label:'Export Reports',desc:'Download analytics reports'},{key:'sendFeedback',label:'Send Feedback',desc:'Deliver feedback to students'},{key:'viewClassReports',label:'Class Reports',desc:'Class-level analytics'}].map(m=>`<div class="permission-item ${p[m.key]!==false?'enabled':''}" id="perm-${m.key}" onclick="togglePermItem('${m.key}',this)"><div><div class="permission-label">${m.label}</div><div class="text-xs text-muted">${m.desc}</div></div><label class="toggle" onclick="event.stopPropagation()"><input type="checkbox" id="ptoggle-${m.key}" ${p[m.key]!==false?'checked':''} onchange="togglePermItem('${m.key}',document.getElementById('perm-${m.key}'))"><span class="toggle-slider"></span></label></div>`).join('');
+    document.getElementById('limitsGrid').innerHTML=`<div class="form-row"><div class="form-group"><label class="form-label">Maximum Students</label><input type="number" class="form-input" id="limitStudents" value="${p.maxStudents||30}" min="0" max="200"><div class="form-hint">Maximum students this teacher can manage</div></div><div class="form-group"><label class="form-label">Maximum Assessments</label><input type="number" class="form-input" id="limitAssessments" value="${p.maxAssessments||50}" min="0" max="500"><div class="form-hint">Maximum assessments per academic year</div></div></div><div class="form-group"><label class="form-label">AI Generation Limit (per month)</label><input type="number" class="form-input" id="limitAI" value="${p.monthlyAILimit||100}" min="0" max="1000"></div><div class="form-group"><label class="form-label">Account Expiry Date</label><input type="date" class="form-input" id="limitExpiry" value="${p.expiryDate||'2025-08-31'}"><div class="form-hint">Leave blank for no expiry</div></div>`;
+    showModal('permissionsModal');
+}
+
+function togglePermItem(key,el) {
+    el.classList.toggle('enabled');
+    const toggle=document.getElementById('ptoggle-'+key);
+    if(toggle)toggle.checked=el.classList.contains('enabled');
+}
+
+function switchPermTab(tab,btn) {
+    document.querySelectorAll('#permissionsModal .tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('#permissionsModal .tab-panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('permTab-'+tab).classList.add('active');
+}
+
+function savePermissions() {
+    const user=window.editingPermUser;
+    if(!user)return;
+    if(!user.permissions)user.permissions={};
+    ['assessmentBuilder','itemBank','aiGrading','reports','moderation','canExport','canImport','canPublish','canDuplicate','viewStudentData','exportReports','sendFeedback','viewClassReports'].forEach(key=>{const toggle=document.getElementById('ptoggle-'+key);if(toggle)user.permissions[key]=toggle.checked;});
+    user.permissions.maxStudents=parseInt(document.getElementById('limitStudents')?.value||30);
+    user.permissions.maxAssessments=parseInt(document.getElementById('limitAssessments')?.value||50);
+    user.permissions.monthlyAILimit=parseInt(document.getElementById('limitAI')?.value||100);
+    user.permissions.expiryDate=document.getElementById('limitExpiry')?.value||'';
+    DB.activityLog.unshift({type:'info',text:`Permissions updated for ${getDisplayName(user)}`,time:'Just now'});
+    closeModal('permissionsModal');
+    showToast('✅ Permissions saved for '+getDisplayName(user),'success');
+    navigate(DB.currentSection||'adminDashboard');
+}
+
+// ============================================================
+//              LINK STUDENTS MODAL
+// ============================================================
+function openLinkStudents(teacherId) {
+    const teacher=DB.accounts.find(a=>a.id===teacherId);
+    if(!teacher)return;
+    window.linkingTeacherId=teacherId;
+    window.tempLinked=new Set(DB.accounts.filter(a=>a.role==='student'&&a.teacherId===teacherId).map(s=>s.id));
+    document.getElementById('linkModalTitle').textContent='Student Roster: '+getDisplayName(teacher);
+    document.getElementById('teacherInfoBanner').innerHTML=`<div class="flex items-center gap-10"><div style="width:34px;height:34px;font-size:12px;border-radius:50%;background:var(--teacher-gradient);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;">${teacher.avatar}</div><div><div class="font-600">${getDisplayName(teacher)} · ${teacher.subject}</div><div class="text-xs">Max students: ${teacher.permissions?.maxStudents||30} · Current: ${window.tempLinked.size}</div></div></div>`;
+    renderLinkStudentsLists();
+    showModal('linkStudentsModal');
+}
+
+function renderLinkStudentsLists() {
+    const allStudents=DB.accounts.filter(a=>a.role==='student');
+    const query=(document.getElementById('studentSearchInput')?.value||'').toLowerCase();
+    const available=allStudents.filter(s=>!window.tempLinked.has(s.id)&&(getDisplayName(s)+' '+s.grade).toLowerCase().includes(query));
+    const linked=allStudents.filter(s=>window.tempLinked.has(s.id));
+    document.getElementById('availableStudentsList').innerHTML=available.length>0?available.map(s=>`<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--neutral-100);cursor:pointer;" onclick="linkStudent('${s.id}')" onmouseenter="this.style.background='var(--neutral-50)'" onmouseleave="this.style.background=''"><div style="width:26px;height:26px;font-size:10px;border-radius:50%;background:var(--student-gradient);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;flex-shrink:0;">${s.avatar}</div><div style="flex:1;"><div class="text-sm font-600">${getDisplayName(s)}</div><div class="text-xs text-muted">${s.grade||'—'} · ${s.school}</div></div><span style="font-size:18px;color:var(--success);">+</span></div>`).join(''):'<div class="text-xs text-muted text-center" style="padding:20px;">No available students</div>';
+    document.getElementById('linkedStudentsList').innerHTML=linked.length>0?linked.map(s=>`<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid rgba(5,122,85,0.1);cursor:pointer;" onclick="unlinkStudent('${s.id}')" onmouseenter="this.style.background='rgba(5,122,85,0.05)'" onmouseleave="this.style.background=''"><div style="width:26px;height:26px;font-size:10px;border-radius:50%;background:var(--student-gradient);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;flex-shrink:0;">${s.avatar}</div><div style="flex:1;"><div class="text-sm font-600" style="color:var(--success);">${getDisplayName(s)}</div><div class="text-xs" style="color:#065f46;">${s.grade||'—'}</div></div><span style="font-size:16px;color:var(--danger);">✕</span></div>`).join(''):'<div class="text-xs text-muted text-center" style="padding:20px;color:var(--success);">No students linked yet</div>';
+}
+
+function filterLinkStudents(){renderLinkStudentsLists();}
+function linkStudent(studentId){window.tempLinked.add(studentId);renderLinkStudentsLists();}
+function unlinkStudent(studentId){window.tempLinked.delete(studentId);renderLinkStudentsLists();}
+function linkAllVisible(){DB.accounts.filter(a=>a.role==='student').forEach(s=>{if(!window.tempLinked.has(s.id))window.tempLinked.add(s.id);});renderLinkStudentsLists();}
+
+function saveLinkStudents() {
+    const teacherId=window.linkingTeacherId;
+    if(!teacherId)return;
+    const teacher=DB.accounts.find(a=>a.id===teacherId);
+    DB.accounts.filter(a=>a.role==='student').forEach(s=>{if(s.teacherId===teacherId)s.teacherId=null;});
+    window.tempLinked.forEach(studentId=>{const student=DB.accounts.find(a=>a.id===studentId);if(student)student.teacherId=teacherId;});
+    if(teacher)teacher.studentIds=Array.from(window.tempLinked);
+    const count=window.tempLinked.size;
+    DB.activityLog.unshift({type:'success',text:`${count} student(s) linked to ${getDisplayName(teacher)}`,time:'Just now'});
+    closeModal('linkStudentsModal');
+    showToast(`✅ ${count} student(s) linked to ${getDisplayName(teacher)}`,'success');
+    navigate(DB.currentSection||'adminTeachers');
+}
+
+// ============================================================
+//              HELPERS
+// ============================================================
+function getSchoolStats() {
+    const schools=[...new Set(DB.accounts.map(a=>a.school))];
+    return schools.map(s=>({name:s.length>22?s.substring(0,22)+'...':s,teachers:DB.accounts.filter(a=>a.role==='teacher'&&a.school===s).length,students:DB.accounts.filter(a=>a.role==='student'&&a.school===s).length,pct:Math.min(100,DB.accounts.filter(a=>a.school===s).length*8)}));
+}
+
+// ============================================================
+//              MODAL / TOAST / UI
+// ============================================================
+function showModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.addEventListener('click',e=>{if(e.target.classList.contains('modal-overlay'))e.target.classList.remove('open');});
+
+function showToast(msg,type='info') {
+    const container=document.getElementById('toastContainer');
+    const toast=document.createElement('div');
+    toast.className='toast '+type;
+    const icons={success:'✅',error:'❌',warning:'⚠️',info:'ℹ️'};
+    toast.innerHTML=`<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+    container.appendChild(toast);
+    setTimeout(()=>{toast.style.opacity='0';toast.style.transform='translateX(100%)';toast.style.transition='all 0.3s ease';setTimeout(()=>toast.remove(),300);},3500);
+}
+
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');document.getElementById('sidebarOverlay').classList.toggle('open');}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('sidebarOverlay').classList.remove('open');}
+function toggleNotif(){showToast('Notifications panel coming soon','info');}
+
+document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){
+        // If in edit mode, cancel it first
+        const inputEl=document.getElementById('displayNameInput');
+        if(inputEl&&inputEl.style.display!=='none'){cancelEditName();return;}
+        document.querySelectorAll('.modal-overlay').forEach(m=>m.classList.remove('open'));
+        closeSidebar();
+    }
+});
+window.addEventListener('resize',()=>{if(window.innerWidth>1024)closeSidebar();});
+</script>
+</body>
+</html>
